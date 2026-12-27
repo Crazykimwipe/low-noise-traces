@@ -1,0 +1,15 @@
+PASS composition identity n 3 m 2
+PASS composition identity n 4 m 2
+PASS composition identity n 3 m 3
+PASS ML error comparison n 4 m 2
+PASS ML error comparison n 5 m 2
+PASS ML error comparison n 4 m 3
+PASS run-count converse n 4
+PASS run-count converse n 5
+PASS run-count converse n 6
+PASS run-count converse n 7
+PASS run-count converse n 8
+PASS run-count converse n 9
+PASS run-count converse n 10
+PASS run bound q 2 n <= 10 j <= 3
+PASS run bound q 3 n <= 7 j <= 3

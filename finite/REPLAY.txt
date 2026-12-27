@@ -1,0 +1,59 @@
+Live reconstruction checks
+CPython 3.12.14, standard library, assertions enabled.
+Commands are relative to the parent directory of finite and checks.
+
+python -B finite/short_live.py
+PASS short {'filled': 0, 'full_group': 0, 'old_answers': 22896, 'premise': 22896, 'preserved_states': 22833, 'trials': 22896}
+PASS first_group {'filled': 0, 'full_group': 82688, 'old_answers': 93696, 'premise': 93696, 'preserved_states': 321664, 'trials': 93696}
+PASS separated {'filled': 0, 'full_group': 2084, 'old_answers': 2084, 'premise': 2084, 'preserved_states': 30687, 'trials': 2084}
+PASS arbitrary {'filled': 11716, 'full_group': 30717, 'old_answers': 4783, 'preserved_states': 47344, 'trials': 30717}
+TOTAL {'filled': 11716, 'full_group': 115489, 'old_answers': 123459, 'premise': 118676, 'preserved_states': 422528, 'trials': 149393}
+
+python -B finite/study.py
+checked 0 150 deletion 2 0.002 400
+checked 1 150 deletion 2 0.005 400
+checked 2 150 deletion 2 0.01 400
+checked 3 150 deletion 2 0.02 400
+checked 4 150 deletion 3 0.002 400
+checked 5 150 deletion 3 0.005 400
+checked 6 150 deletion 3 0.01 400
+checked 7 150 deletion 3 0.02 400
+checked 8 150 insertion 2 0.002 400
+checked 9 150 insertion 2 0.005 400
+checked 10 150 insertion 2 0.01 400
+checked 11 150 insertion 2 0.02 400
+checked 12 150 mixed 3 0.002 400
+checked 13 150 mixed 3 0.005 400
+checked 14 150 mixed 3 0.01 400
+checked 15 150 mixed 3 0.02 400
+checked 16 150 mixed 5 0.002 400
+checked 17 150 mixed 5 0.005 400
+checked 18 150 mixed 5 0.01 400
+checked 19 150 mixed 5 0.02 400
+checked 20 1024 deletion 2 0.0005 120
+checked 21 1024 deletion 2 0.001 120
+checked 22 1024 deletion 2 0.002 120
+checked 23 1024 deletion 3 0.001 120
+checked 24 1024 deletion 3 0.002 120
+checked 25 1024 deletion 3 0.005 120
+checked 26 1024 mixed 3 0.0005 120
+checked 27 1024 mixed 3 0.001 120
+checked 28 1024 mixed 3 0.002 120
+PASS legacy.csv 14960 rows
+PASS paired.csv 24000 rows
+PASS legacy-summary.csv 29 rows
+PASS summary.csv 60 rows
+PASS Paired results at length 150 20 rows
+PASS Original simulation, complete table 29 rows
+D & 9600 & 4313 & 0 & 7386 & 0 \\
+I & 4800 & 2213 & 0 & 3575 & 0 \\
+M & 9600 & 2892 & 0 & 6590 & 9 \\
+
+python -B finite/study.py --table trace-tests.tex
+PASS legacy.csv 14960 rows
+PASS paired.csv 24000 rows
+PASS legacy-summary.csv 29 rows
+PASS summary.csv 60 rows
+PASS Paired results at length 150 20 rows
+PASS Original simulation, complete table 29 rows
+PASS Table 3 rows

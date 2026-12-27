@@ -1,0 +1,20 @@
+short 4 2 1 deletion 350
+short 4 2 1 insertion 5022
+short 3 2 2 deletion 130
+short 3 2 2 insertion 6468
+short 3 3 1 deletion 888
+short 3 3 1 insertion 72786
+total tuples 85644 ambiguous 13932
+separated False 2 0 300 357 2 1
+separated False 2 0 300 407 3 1
+separated False 2 1 1932 24597 90 1
+separated False 2 1 1932 25268 91 1
+separated False 3 1 4620 162993 411 2
+separated False 3 1 4620 165055 392 1
+separated True 2 0 300 401 5 1
+separated True 2 0 300 596 5 1
+separated True 2 1 1932 17763 35 1
+separated True 2 1 1932 18833 37 1
+separated True 3 1 4620 132321 125 1
+separated True 3 1 4620 117681 117 1
+VT composition 200

@@ -1,0 +1,36 @@
+{
+  "brute": {
+    "full_groups": 0,
+    "max_full_groups": 0,
+    "disagreements": 0,
+    "failed_votes": 0,
+    "cases": 179758,
+    "deletion": 16490,
+    "marks": 236220,
+    "insertion": 35286,
+    "mixed": 127982
+  },
+  "seams": {
+    "full_groups": 38583,
+    "max_full_groups": 3,
+    "disagreements": 13114,
+    "failed_votes": 5740,
+    "cases": 20255,
+    "deletion": 4220,
+    "marks": 31055,
+    "insertion": 4840,
+    "mixed": 11195
+  },
+  "clustered": {
+    "full_groups": 19282,
+    "max_full_groups": 58,
+    "disagreements": 21423,
+    "failed_votes": 3884,
+    "cases": 600,
+    "deletion": 210,
+    "marks": 11126,
+    "distributed": 600,
+    "insertion": 210,
+    "mixed": 180
+  }
+}

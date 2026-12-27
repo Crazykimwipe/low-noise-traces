@@ -1,0 +1,3206 @@
+\documentclass[10pt,journal,twocolumn,letterpaper]{IEEEtran}
+\renewcommand{\paragraph}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,tikz}
+\AtBeginDocument{\renewcommand{\thetheorem}{\arabic{section}.\arabic{theorem}}}
+\renewcommand{\thesubsection}{\thesection-\Alph{subsection}}
+\renewcommand{\thetable}{\arabic{table}}
+\setlength{\headheight}{16pt}
+\renewcommand{\rmdefault}{ptm}
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{153D55}
+\definecolor{sea}{HTML}{006B64}
+\definecolor{rust}{HTML}{A33818}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=sea,urlcolor=sea]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{auxlemma}{Claim}
+\renewcommand{\theauxlemma}{\Alph{auxlemma}}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\ifCLASSOPTIONtwocolumn
+  \newcommand{\TraceBreak}{\\}
+\else
+  \newcommand{\TraceBreak}{\quad}
+\fi
+\newcommand{\A}{\mathcal A}
+\newcommand{\polylog}{\operatorname{polylog}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/pdf/#1}{arXiv:#1}}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\setlength{\emergencystretch}{2em}
+\usetikzlibrary{arrows.meta,positioning,patterns}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\E}{\mathbb E}
+\newcommand{\success}{P_{\rm succ}}
+\newcommand{\error}{P_{\rm err}}
+\title{\LARGE\bfseries Exact Reconstruction From a Few Low-Noise Traces:\\Redundancy, Reliability and Deletion Codes}
+% Author metadata. Optional contact and archive fields stay off the page until filled.
+\newcommand{\AuthorName}{Naoki Yoshida}
+\newcommand{\Affiliation}{Kyushu Institute of Technology}
+\newcommand{\EmailField}{} % email
+\newcommand{\OrcidField}{} % ORCID
+\newcommand{\CodeRepository}{} % public URL and version
+\hypersetup{pdftitle={Exact Reconstruction From a Few Low-Noise Traces: Redundancy, Reliability and Deletion Codes},pdfauthor={\AuthorName}}
+\author{\AuthorName\thanks{\Affiliation.}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+A word of length $n$ is read through $m\ge2$ independent noisy
+channels and must be recovered exactly from the $m$ traces. We keep $m$
+fixed, let the noise rate $p$ decrease with $n$, and ask how block
+error depends on redundancy. For deletions, $m$ traces at rate $p$ are
+a degraded version of one deletion channel at rate $p^m$, which loses
+about $\lambda=np^m$ letters. We show that for each target order
+$\lambda^{d+1}$, required at every rate, the traces need no more
+redundancy than that single channel. One
+redundant symbol gives error $O(\lambda)$ on every message in linear
+time. A linear-time reduction, based on a Helly-type property of
+deletion balls, turns the traces into one word that misses at most $d$
+letters except with probability $O(\lambda^{d+1})$. Consequently the least
+redundancy for error $O(\lambda^{d+1})$ at every rate is that of
+$d$-deletion-correcting codes, and order $o(\lambda^j)$ is impossible
+for codes denser than Levenshtein's bound $j!\,q^n/((q-1)n)^j$. For binary codes the first improvement thus costs
+$\log_2n\pm o(1)$ bits; a differential Varshamov--Tenengolts code
+reaches order $\lambda^2$ with $\lfloor\log_q n\rfloor+2$ symbols in
+linear time. More generally, prefix voting gives worst-message error
+$O(np^r)$ with one symbol whenever any $r$ specified slots are jointly
+corrupted with probability at most $p^r$, where $r=m$ for one-sided and
+$r=\lceil m/2\rceil$ for mixed noise, and $np^r\to0$ is necessary for
+independent channels. For mixed noise one checksum attains the optimal
+average error $\min\{1,np^r,n^2p^m\}$, and we determine the optimal
+order at each redundancy from two to $\log_qn-O(1)$ symbols.
+\end{abstract}
+\begin{IEEEkeywords}
+Coded trace reconstruction, deletion-correcting codes, synchronization errors, degraded channels, constrained coding, Helly number.
+\end{IEEEkeywords}
+
+\section{Introduction}
+A word $x$ of length $n$ over an alphabet of size $q$ is read $m$
+times through a channel that deletes, inserts or substitutes letters
+at a small rate $p$. The decoder sees the $m$ noisy copies, or
+\emph{traces}, and must return $x$ exactly. We keep $m$ fixed and
+let $p$ decrease with $n$. Each trace then carries about $np$ errors,
+far too many for one trace to determine an uncoded word once
+$np\to\infty$, while all traces together often determine it. How
+reliable can exact reconstruction be, and what does reliability cost
+in redundancy?
+
+Already for deletions two obstacles appear. A letter may be deleted
+from every trace. About $\lambda=np^m$ letters suffer this fate, and
+without redundancy each of them is lost. Letters that survive
+somewhere may still be impossible to place. Two traces reading $01$
+and $10$ could come from $010$, with the last and the first letter
+deleted, or from $101$, with the first and the last letter deleted.
+Every source letter survives in some trace, yet the source is not
+determined.
+
+Is placement an obstacle in its own right? A decomposition of
+Srinivasavaradhan, Du, Diggavi and Fragouli~\cite{SDDF} shows that,
+for independent deletions, $m$ traces are a degraded version of a
+single deletion channel with deletion probability $p^m$: one may first
+delete the letters missing from every trace and then generate the
+traces from what remains, without looking at $x$ again
+(Lemma~\ref{lem:degrade}). Thus common losses are the only
+information about $x$ that the channel destroys outright, and no
+decoder can do better than a decoder for one deletion channel with
+about $\lambda$ deletions. Our main finding is that, for each
+target order $\lambda^{d+1}$ required at every rate, $m$ traces need
+no more redundancy than that channel. Placement costs nothing in order, and the
+redundancy--reliability tradeoff of $m$ traces is that of classical
+deletion-correcting codes.
+
+For example, take two binary traces at $p=n^{-3/4}$. Each trace loses
+about $n^{1/4}$ bits and $\lambda=n^{-1/2}$. One redundant bit gives
+error $O(n^{-1/2})$ on every message. For large $n$ no code with at most
+$\log_2 n-0.01$ redundant bits does better in order, even on average
+(with lists of size $\Lambda$, at most $\log_2 n-\log_2\Lambda-0.01$). Yet $\lfloor\log_2
+n\rfloor+2$ redundant bits give error $O(n^{-1})$ on every message,
+with linear-time encoding and decoding. Figure~\ref{fig:levels} shows
+the general picture.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[x=.94cm,y=.65cm,font=\small]
+\draw[->] (0,0)--(7.05,0) node[right] {$R$};
+\foreach \x/\lab in {.45/1,2.75/{\ell},3.75/{\ell+\kappa_q},6.1/{2\ell-\log_q2}}{
+\draw[ink!42,dotted] (\x,0)--(\x,2.72);
+\node[below] at (\x,0) {$\lab$};}
+\draw[sea,line width=1.6pt] (.45,1.94)--(2.75,1.94)
+ node[midway,above] {$\Theta(\lambda)$};
+\draw[rust,line width=1.6pt] (3.75,.62)--(6.1,.62)
+ node[midway,above] {$\Theta(\lambda^2)$};
+\node[ink] at (3.25,1.31) {?};
+\end{tikzpicture}
+\caption{Optimal block error for $m$ independent deletion traces as
+$0<\lambda=np^m\to0$, for both average and worst-message error. The
+horizontal axis is the redundancy $R=n-\log_q|\mathcal C|$, with
+$\ell=\log_q((q-1)n)$; boundaries hold up to $o(1)$. The unresolved
+interval has width $\kappa_q\le\log_q(q/(q-1))$, with $\kappa_2=0$,
+and is drawn enlarged.}
+\label{fig:levels}
+\end{figure}
+
+\paragraph{Why simple decoders fail.}
+Comparing traces letter by letter fails at the first deletion, which
+shifts the rest of a trace. Aligning the traces fails on words that
+offer nothing to align to. Let $x=0^{n/2}1^{n/2}$ and
+$x'=0^{n/2+1}1^{n/2-1}$. If every trace of $x$ loses one $1$ and every
+trace of $x'$ loses one $0$, all traces read $0^{n/2}1^{n/2-1}$. For
+$np\le1$ this happens with probability of order $(np)^m$, far above
+$\lambda=np^m$,
+and no decoder can distinguish the two words. Some words must be
+excluded, and Theorem~\ref{th:trace} shows that one redundant symbol
+suffices to exclude enough of them while keeping a fraction close to
+one. Markers or a partition into short protected blocks would also
+supply alignment, at a cost in redundancy that grows with $n$. For
+independent binary deletions at $p=kn^{-\alpha}$ with $k>1$ and
+$1/2<\alpha<1$, Kas Hanna's linear-time construction~\cite[Cor.~5]{KH}
+attains error $O(np^2)$ on every message with
+$\Theta(n^{1-\alpha}\log n/\log\log n)$ redundant bits; two traces and
+one redundant bit give the same order (Theorem~\ref{th:trace}), with
+far larger constants (Section~\ref{sec:trace-tests}).
+
+
+\paragraph{Finding boundaries.}
+Instead of fixing blocks in advance, we locate boundaries from the
+data. In
+Figure~\ref{fig:trace-ex} we could recover both pieces by taking the
+longer trace of each, if we could locate the dashed cut. The triple
+$001$ ends at position eight on the first trace. With at most one
+deletion across the two prefixes, its matching end on the second
+trace must be at seven, eight or nine. Only nine works.
+
+\begin{figure*}[!ht]
+\centering
+\begin{tikzpicture}[x=.61cm,y=.74cm,font=\small]
+\foreach \r/\labeltext in {2/Source,1/Trace 1,0/Trace 2}{
+ \node[anchor=east] at (-.65,\r) {\labeltext};
+}
+\foreach \i/\c in {0/0,1/0,2/1,3/0,4/1,5/1,6/0,7/0,8/1,9/1,10/0,11/1,12/0,13/0,14/1,15/0,16/1,17/1}{
+ \node at (\i,2) {\texttt{\c}};
+ \ifnum\i=3
+   \node[draw=rust,text=rust,inner sep=1pt] at (\i,1) {$-$};
+ \else \node at (\i,1) {\texttt{\c}};\fi
+ \ifnum\i=12
+   \node[draw=rust,text=rust,inner sep=1pt] at (\i,0) {$-$};
+ \else \node at (\i,0) {\texttt{\c}};\fi
+}
+\foreach \i in {0,6,15}
+ {\draw[sea,line width=.8pt,rounded corners=2pt] (\i-.42,-.38) rectangle (\i+2.42,2.38);}
+\draw[ink,dashed] (8.5,-.65)--(8.5,2.6);
+\draw[thick,sea] (0,-.52)--(8,-.52);
+\draw[thick,sea] (9,.5)--(17,.5);
+\node[anchor=north,sea] at (4,-.67) {take trace 2};
+\node[anchor=north,sea] at (13,-.67) {take trace 1};
+\end{tikzpicture}
+\caption{Why a reliable cut is valuable. Dashes show the hidden
+deletions for the reader. We draw the letters in source coordinates. In each actual trace
+the later letters shift left and no gap is visible.
+At the dashed cut, the first nine source letters occupy eight positions
+in trace 1 and nine in trace 2. The framed triples have no period one
+or two. They need only be distinctive in a short search interval.}
+\label{fig:trace-ex}
+\end{figure*}
+
+The source contains three copies of $001$, so only \emph{local}
+uniqueness is available, and it suffices. To survive damage to the
+triple itself we try several cuts and vote on the entire recovered
+prefix and all trace positions together (Section~\ref{sec:vote}).
+
+\paragraph{Why one symbol can suffice.}
+Divide the source into fixed-size tiles and call a tile good if it
+contains a usable anchor. A run of $u$ bad tiles offers $O(u^r)$ ways
+to place the $r$ nearby errors needed to defeat the vote. Charging
+every run at the longest length would overcount, so we bound the sum
+$S(x)$ of these powers instead. On a uniform word $S(x)$ has linear
+expectation and a stretched-exponential tail, so a counting dynamic
+program and arithmetic coding can index $q^{n-1}$ words with linear
+$S(x)$ (Section~\ref{sec:trace-encode}).
+
+\paragraph{Why more symbols buy exactly deletion correction.}
+To go beyond order $\lambda$ we do not resolve the alignment at all.
+The decoder looks for one word $z$ that is a common subsequence, of
+length at least $n-d$, of every source that is consistent with the
+traces and passes a local test. If every small family of such sources
+has a common subsequence, the whole family has one: a Helly-type
+property of deletion balls (Lemma~\ref{lem:trace-helly}). Small
+families have one because, outside an event of probability
+$O(\lambda^{d+1})$, their traces share enough common cuts. A
+$d$-deletion-correcting code then recovers $x$ from $z$. In the other
+direction, degradation transfers every converse for one deletion
+channel at rate $p^m$ to $m$ traces, and Levenshtein's run counting
+gives the exact density (Section~\ref{sec:degrade}).
+
+\paragraph{Contributions.}
+Fix $q$ and $m\ge2$.
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+\item \emph{One symbol and a threshold.} With one redundant symbol,
+prefix voting gives worst-message error $O(np^r)$ in linear time,
+uniformly over channels in which any $r$ specified slots are jointly
+marked with probability at most $p^r$; here $r=m$ for one-sided and
+$r=\lceil m/2\rceil$ for mixed errors. For independent channels
+$np^r\to0$ is necessary, and for $r\ge2$ the excluded fraction
+$\exp(-\Theta(n^{1/r}))$ is optimal (Theorems~\ref{th:trace}
+and~\ref{th:threshold}).
+\item \emph{Reliability equals deletion correction.} A linear-time
+reduction leaves at most $d$ deletions or insertions except with
+probability $O(\lambda^{d+1})$ (Theorem~\ref{th:transfer}). For
+independent deletions, the least redundancy for order $\lambda^{d+1}$
+at every rate is that of $d$-deletion-correcting codes, and order $o(\lambda^j)$ is
+impossible above Levenshtein's density $j!\,q^n/((q-1)n)^j$
+(Theorems~\ref{th:sharp} and~\ref{th:equiv}). Explicit codes reach
+order $\lambda^2$ with $\lfloor\log_q n\rfloor+2$ symbols in linear time
+and order $\lambda^{d+1}$ with $2d\log_q n+O(1)$ symbols in polynomial
+time (Corollary~\ref{cor:trace-vt}, Theorem~\ref{th:index}).
+\item \emph{Mixed noise.} A checksum rules out a lone substitution as
+known length rules out a lone deletion, giving the optimal average
+error $\min\{1,np^r,n^2p^m\}$ with one symbol. Below threshold we
+determine the optimal order at each integer redundancy
+$2\le R\le\log_q n-O(1)$ (Theorems~\ref{th:balanced}
+and~\ref{th:density}).
+\end{itemize}
+
+\subsection{Model and statements}
+Let $\A=\{0,\ldots,q-1\}$ with $q\ge2$. Fix $m\ge2$ copies and an
+integer $b\ge1$. A source $x\in\A^n$ produces traces $Y_1,\ldots,Y_m$.
+A slot is a pair of a source position and a copy. Each unmarked slot
+emits its letter, and a marked slot emits a string of length at most
+$b+1$, possibly empty. Each copy concatenates its emissions in order.
+We consider three classes. In the \emph{deletion} class a mark emits
+the original letter or nothing, in the \emph{insertion} class a string
+containing the original letter, and in the \emph{mixed} class any
+string of permitted length. The exponent is $r=m$ for the first two
+classes and $r=\lceil m/2\rceil$ for the mixed class. To specify a
+channel, fix a class and, for each $x$, draw a set $Z$ of marked slots.
+Given $(x,Z)$, use \emph{any} joint distribution on permitted
+emissions, including a deterministic adversarial choice after seeing
+all marks. Let $\mathcal W_\nu(p)$ denote the resulting family, subject
+to
+\[
+ \sup_{x\in\A^n}\max_{|I|=\nu}\Pr(I\subseteq Z\mid x)\le p^\nu,\quad
+ 0\le p\le1 .
+\]
+This tests exactly $\nu$ slots, with no separate marginal bound
+when $\nu>1$. Marginal bounds alone do not suffice: if both copies
+are erased with probability $p$ and left intact otherwise, every slot
+is marked with probability $p$, yet uniform inputs fail with
+probability at least $p(1-q^{-n})\gg np^2$ at $p=n^{-2}$. Use $\nu=r$ and $H=r-1$ unless specified
+otherwise. Independent marks of probability $p$ suffice. Our upper
+bounds charge sets of marks that might cause failure under \emph{some}
+permitted emissions, so they hold uniformly over the family.
+
+The error event is failure to return the entire original string,
+including a declared failure. All constants below may depend on
+$q,m,b$. All algorithms are deterministic and require no knowledge
+of $p$. We charge unit cost for arithmetic, including multiplication
+and integer division, on words of $\Theta(\log(n+2))$ bits with a
+sufficiently large constant for the fixed parameters, and charge
+larger preprocessing integers explicitly. For prescribed loss $n^{-c}$
+the word size may depend on $c$, since the precision parameter grows
+as $O(n^{c_0+1})$ with fixed integer $c_0\ge\max\{c,1\}$.
+Sections~\ref{sec:transfer} and~\ref{sec:balanced} reset
+$H,D,L,W,M,B$ for new error budgets.
+
+% Theorem 1.1  |  th:trace  |  two-column p. 2
+\begin{theorem}\label{th:trace}
+Fix $q,m\ge2$, $b\ge1$ and any of the three classes,
+with exponent $r$. The following bounds hold uniformly over
+$p\in[0,1]$ and $\mathcal W_r(p)$, with $C$ independent of $n,p$.
+\begin{enumerate}
+\item A uniform source in $\A^n$ can be reconstructed in $O(n)$ time
+and space with $\error\le Cnp^r$.
+\item For all sufficiently large $n$, one can inject $\A^{n-1}$ into
+$\A^n$ so the same reconstruction algorithm has $\error\le Cnp^r$
+on every codeword. Encoding and inversion take $O(n)$ time and space,
+including construction. For any fixed $c>0$ one can instead use at
+least $(1-n^{-c})q^n$ messages in the same time and space.
+The starting length and resource constants may depend on $c$.
+The error constant need not, by \eqref{eq:join}.
+\item For $r\ge2$ a polynomial-time construction with the same guarantee
+can keep a fraction at least $1-\exp(-c n^{1/r})$ of all words.
+For each fixed error constant $C$, even at the single rate
+$p=1/\lceil\kappa n^{1/r}\rceil$ for suitable fixed $\kappa$,
+a worst-message guarantee $Cnp^r$ requires exclusion of at least
+$\exp(-C'n^{1/r})$ for large $n$. Independent deletion suffices
+for the deletion and mixed rows, uniform insertion for insertion.
+This holds for unrestricted randomized decoders.
+\end{enumerate}
+\end{theorem}
+
+For $r\ge2$ one symbol is therefore minimal for integer redundancy.
+For unrestricted message counts, $n-\log_q|\mathcal C|$ can be
+exponentially small in $n^{1/r}$ in polynomial time. The linear-time
+encoder guarantees any fixed inverse-polynomial exclusion.
+Section~\ref{sec:exclude}
+also treats prescribed small one-sided rates.
+
+% Theorem 1.2  |  th:threshold  |  two-column p. 3
+\begin{theorem}\label{th:threshold}
+Let $p=p_n\to0$. Mark slots independently at rate $p$. At each
+mark independently use a fixed distribution on deletion, insertion
+of one uniform letter before the original, and substitution by a
+uniform different letter. All letter draws use independent randomness.
+For codes of density at least a fixed $\rho_{\min}>0$ and uniform
+messages, vanishing error requires $np^r\to0$. For pure deletion or
+pure insertion take $r=m$ and for every other distribution take
+$r=\lceil m/2\rceil$. More precisely, for large $n$,
+\[\begin{gathered}
+ \error=\Omega(\min\{1,np^r,n^2p^m\}),\TraceBreak
+ \success\le 2\rho_{\min}^{-1}\exp(-c n p^r).
+\end{gathered}\]
+Here $c>0$ depends only on $q,m$ and the operation distribution. For pure deletion or insertion the threshold remains necessary
+at density $C/n$ or higher for sufficiently large fixed $C$.
+For all other mixtures with odd $m$, density $\Omega(p)$ suffices
+for the same necessity.
+\end{theorem}
+
+Theorem~\ref{th:trace} gives sufficiency even on the worst
+message with one redundant symbol. The converse concerns the listed
+channels. The threshold alone does not predict error below it.
+For two copies of a uniform source and $np\to0$, substitutions
+give $\Theta(np)$ while equiprobable insertions and deletions give
+$\Theta((np)^2)$ (Theorem~\ref{th:balanced}). At $m=2$ in the mixed class $H=0$, and returning the first copy
+has error at most $np$. We take $H\ge1$ in the constructions below.
+
+\paragraph{What if we spend more than one symbol?}
+Write $r_d(n)$ for the least redundancy of a $q$-ary code of length $n$
+that corrects $d$ deletions. Table~\ref{tab:levels} collects the
+answers for one-sided noise. The rows on worst-message error fix
+excess message digits of the codes in Theorem~\ref{th:trace},
+Corollary~\ref{cor:trace-vt} and Theorem~\ref{th:index}. For uniform
+insertions the upper bounds hold verbatim, and
+Theorem~\ref{th:layers} gives the lower bound $d\log_q n-O(1)$ without
+the sharp constant.
+\begin{table*}[!ht]\centering
+\caption{Independent deletions at $\lambda=np^m\to0$, for fixed $d,j\ge1$}\label{tab:levels}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Target & Redundancy $n-\log_q|\mathcal C|$ & Reference\\
+\midrule
+$o(\lambda^j)$, average, lists of size $\Lambda$ & $\ge j\log_q((q-1)n)-\log_q(j!\Lambda)-o(1)$ & Theorem~\ref{th:sharp}\\
+$O(\lambda^{d+1})$ at every rate, average, unique & exactly $r_d(n)$ & Theorem~\ref{th:equiv}\\
+$O(\lambda^2)$, worst case, $q=2$ & $\log_2n\pm o(1)$ (optimal) & Section~\ref{sec:equiv}\\
+$O(\lambda^2)$, worst case, linear time & $\lfloor\log_q n\rfloor+2$ & Corollary~\ref{cor:trace-vt}\\
+$O(\lambda^{d+1})$, worst case, existence, $d\ge2$ & $(2d-1)\log_q n+O(\log\log n)$ & \cite{EG} and Section~\ref{sec:equiv}\\
+$O(\lambda^{d+1})$, worst case, polynomial time, $d\ge2$ & $2d\log_q n+O(1)$ & Theorem~\ref{th:index}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+The existence row applies En Gad's codes~\cite{EG} for $d\ge2$ and
+expurgates words with large $S_m$. Theorem~\ref{th:index} and
+Appendix~B prove the last row independently, with one code serving
+deletions and insertions.
+
+\subsection{Related work}
+Cheraghchi, Gabrys, Milenkovic and Ribeiro~\cite{cheraghchi}
+initiated coded trace reconstruction. Their binary construction
+for small fixed deletion probability uses $O(n/\log n)$ redundant
+bits and a growing trace budget. We fix the budget and let
+noise decrease with length.
+\par
+In the combinatorial reconstruction problem of Levenshtein
+\cite{levseq,levsub}, the decoder must succeed for every admissible set
+of \emph{distinct} outputs. Gabrys and Yaakobi~\cite{GY} studied this
+question for single-deletion-correcting codes with several deletions
+per read. For two distinct binary reads each missing one bit, the
+optimal redundancy is $\log_2\log_2 n+O(1)$ bits
+\cite{CKNY,CKY}. Our traces may coincide and the edit count per trace may grow.
+Only the \emph{output} of the reduction in Theorem~\ref{th:transfer}
+has the fixed edit budget $d$ outside its failure event.
+
+For arbitrary binary inputs and fixed deletion probability, the
+trace bounds in \cite{HMPW} improved to $\exp(O(n^{1/3}))$
+by mean-based methods \cite{DOS,NP} and then to
+$\exp(O(n^{1/5}\log^5 n))$ \cite{Chase,ChasePre}.
+Related work studies rates under repeated deletions \cite{HM}
+and blockwise VT checks for a fixed deletion count \cite{AVDG}.
+
+Bitwise majority alignment originates in \cite{BKKM}. At deletion
+rate $O(n^{-1/2-\epsilon})$ its constant-sample guarantee for
+arbitrary binary words recovers structure. Exact recovery there
+uses $O(n\log n)$ samples. Adjacent runs can change lengths
+without changing structure, as in Section~\ref{sec:exclude}.
+See also \cite{KM,VS} for insertion--deletion noise and \cite{TBMA}
+for joint coding and alignment.
+
+Sima and Bruck~\cite{SB} restrict the possible inputs to an edit
+ball. Our reduction produces a nearby word from the traces,
+without such a restriction on the input. Pham, Goyal and
+Kiah~\cite{PGK} count distinct deletion outputs needed for unique
+reconstruction. Junnila, Laihonen and Lehtil\"a~\cite{JLL}
+study list sizes with bounded substitutions. In
+Theorem~\ref{th:layers} even identical traces are counted separately,
+and the converse relates list size to the probability of missing the
+transmitted word.
+
+Kas Hanna's result extends
+to the endpoint $\alpha=1$ with vanishing error for any
+diverging redundancy \cite[Theorem 4 and Corollaries 5--6]{KH}.
+Brakensiek, Li and Spang \cite{BLS} treat fixed deletion probability
+and a fixed gap from rate one.
+
+In their admissible range of trace counts, Chen et al.~\cite{CDLSS} bound the edit distance of an approximate
+reconstruction by $n(mp)^{\Omega(m)}$ for typical binary sources.
+Chakraborty, Das and Krauthgamer \cite{CDK} obtain an
+$O(np^2\log(1/p))$ distance guarantee for a uniform binary source with three traces in an
+insertion--deletion model. Such results also imply exact recovery on
+their success event when the distance bound drops below one. The
+quantity here is the probability of \emph{any} error for fixed $m$.
+Sabary, Yaakobi and Yucovich~\cite{SY} analyze maximum-likelihood
+decoding over two deletion channels. For an uncoded uniform binary
+source their estimate \cite[Theorem~9]{SY} gives error of order
+$np^2$, the case $m=2$, $q=2$ of the first part of
+Theorem~\ref{th:trace}, and \cite[Section~IV]{SY} gives approximations
+for VT and shifted VT codes; see also~\cite{SBGY}. What is new here is
+the guarantee on every message with one symbol, its extension to all
+$m$ and to adversarial bounded emissions, and the exact dependence on
+redundancy.
+
+The degradation in Lemma~\ref{lem:degrade} is due to
+Srinivasavaradhan et al.~\cite[Theorem~3]{SDDF}, who used it to build
+reconstruction algorithms from single-channel ones. We use it in the
+other direction, for converses. The run-counting bound behind
+Theorem~\ref{th:sharp} and the packing bound it matches are
+Levenshtein's~\cite{lev66}. Alon, Jin and Sudakov~\cite{AJS}
+determine the Helly number of Hamming balls. We know of no analogous
+result for deletion balls. Lemma~\ref{lem:trace-helly} gives a finite
+Helly number, and Section~\ref{sec:helly} reports small computed
+values.
+
+\paragraph{Organization.}
+Sections~\ref{sec:vote}--\ref{sec:trace-encode} prove
+Theorem~\ref{th:trace}, Section~\ref{sec:trace-lower} the converses,
+Section~\ref{sec:transfer} the reduction and the equivalence with
+deletion codes, and Section~\ref{sec:balanced} the results on mixed
+noise. Section~\ref{sec:trace-tests} reports finite checks.
+\section{Voting at moving boundaries}\label{sec:vote}
+
+Consider an interval with at most $H=r-1$ marked slots in total.
+If the two ends were known on each trace, recovering the interval
+would be easy. In a one-sided channel at least one copy is untouched,
+and the extremal length identifies a correct segment. In the mixed
+channel more than half the copies are untouched. Our task is to
+find enough matching boundaries to apply these observations.
+
+Assume $H\ge1$ and set
+\[
+ D=bH,\qquad L=2D+1,\qquad W=2H+1.
+\]
+The length of a segment in one copy can change by at most $b$ per
+mark. In comparing two copies we charge the marks in \emph{both}
+copies to the same budget $H$. Their lengths therefore differ by
+at most $D$. We will search for a boundary within distance $D$
+of a predicted position, so two competing matches could differ by
+as much as $2D$.
+
+A word $v$ has period $\tau$ if $v_j=v_{j+\tau}$ whenever both entries
+exist. Call a length-$L$ word an \emph{anchor} if it has no period in
+$\{1,\ldots,2D\}$. Two occurrences of the same anchor cannot have
+distinct starts at distance at most $2D$. They would overlap and
+give a forbidden period. For $H=b=1$, the word $001$ works and
+$010$ fails. The latter repeats after displacement two in $01010$.
+
+\paragraph{Selecting candidate cuts.}
+A cut at position $a$ leaves $a$ letters to its left. Write
+$Y_i(a,c]$ for letters $a+1,\ldots,c$ of trace $i$, allowing $a=c$.
+Scan $Y_1$ from the left, selecting the earliest anchor, and then
+the earliest one leaving at least $b$ unused letters after the
+preceding selected window. Place a cut at the end of each selected
+window. Form consecutive groups of $W$ cuts, ignoring the final
+incomplete group. Prepend a group of $W$ copies of the initial
+boundary and append a single terminal boundary. If there is no
+full group of windows, apply the usual terminal proposal rule
+to all $W$ copies of the origin, including its length tests.
+
+\paragraph{A proposal between two cuts.}
+An estimate $(a,u)$ consists of a vector $a=(a_1,\ldots,a_m)$ of
+trace cuts and a proposed source prefix $u$. Initially all cuts are
+zero and the prefix is empty. To extend an estimate to a new cut
+$c_1$ on trace one, look on each other trace for an occurrence of
+$Y_1(c_1-L,c_1]$ ending at a cut $c_i$ with
+\[
+ a_i+L\le c_i\le |Y_i|,\qquad
+ |c_i-(a_i+c_1-a_1)|\le D .
+\]
+There is at most one match. Reject this proposal if any match is
+missing. At the terminal boundary use $c_i=|Y_i|$ for every $i$
+without searching. In both cases, before reading the segments,
+require $c_i\ge a_i$ and $|(c_i-a_i)-(c_1-a_1)|\le D$ for all $i$.
+This includes the possibility of an empty final segment.
+
+Among the strings $Y_i(a_i,c_i]$, take a longest for deletions or
+a shortest for insertions, breaking ties by trace order. In the
+mixed class take a string occurring on strictly more than $m/2$
+copies, rejecting the proposal if none exists. With this string
+$v$ propose $(c,uv)$.
+
+\begin{figure*}[!ht]
+\centering
+\begin{tikzpicture}[x=.95cm,y=.86cm,font=\small,>=Stealth]
+\foreach \y/\name in {2.1/1,0.8/2,-.5/3}{
+  \node[anchor=east] at (0,\y) {Copy \name};
+  \draw[ink!40,line width=1.5pt] (0,\y)--(8.25,\y);
+}
+\foreach \y/\c/\e in {2.1/6.7/6.7,0.8/7.1/6.75,-.5/6.95/7.30}{
+  \draw[sea!30,line width=7pt] (\c-.58,\y)--(\c+.58,\y);
+  \draw[ink,line width=1.1pt] (\e,\y-.23)--(\e,\y+.23);
+}
+\foreach \x/\y in {1.4/2.1,1.8/.8,1.65/-.5}
+ {\draw[ink,line width=1pt] (\x,\y-.23)--(\x,\y+.23);}
+\node at (1.55,2.72) {old cuts};
+\node at (6.7,2.72) {target and search bands};
+\node[draw=sea,fill=sea!6,rounded corners=2pt,align=center] at (11,.8)
+ {new cuts\\and prefix};
+\draw[sea,->] (8.35,2.1)--(9.95,1.32);
+\draw[sea,->] (8.35,.8)--(9.65,.8);
+\draw[sea,->] (8.35,-.5)--(9.95,.28);
+\end{tikzpicture}
+
+\smallskip
+\begin{tikzpicture}[x=1cm,y=.65cm,font=\small,>=Stealth]
+\foreach \x/\lab/\col in {0/{good}/sea,2.55/{damaged}/rust,5.1/{good}/sea}{
+ \node[draw=\col,fill=\col!5,rounded corners=1pt] at (\x,1.85) {\lab};
+}
+\node[draw=ink,fill=ink!5] at (2.55,0) {one good target cut};
+\draw[->,sea,thick] (.4,1.48)--(1.8,.42);
+\draw[->,sea,thick] (4.7,1.48)--(3.3,.42);
+\draw[->,rust,dashed] (2.55,1.48)--(2.55,.42);
+\node[anchor=west,align=left] at (6.6,.88)
+ {Two correct proposals agree\\on the \emph{whole} new prefix.};
+\end{tikzpicture}
+\caption{Above, the first copy fixes the target. The center of each
+search band is the same distance from its old cut. Below, three
+estimates vote at a single new cut for $H=1$. The decoder does not
+see which estimates are good. Different old cuts can produce exactly the same
+new prefix even when their intervening segments have different lengths.
+The votes agree when both concatenations spell the same string
+and the new trace cuts also coincide.}
+\label{fig:trace-vote}
+\end{figure*}
+
+\paragraph{Which proposals count?}
+Suppose three predecessors try to extend to the same cut. Two
+cannot find the anchor, and the third supplies a prefix. Requiring
+two votes would discard the only available estimate. We keep it
+provisionally, since the next group can still outvote it.
+
+For each target let $J$ count the proposals actually cast.
+A missing estimate or a failed extension contributes nothing.
+Keep a tuple of cuts and prefix exactly when it receives more
+than $J/2$ votes. If $J=0$ or there is no such tuple, leave the
+estimate missing. At the terminal boundary return the elected
+prefix or declare failure. We call this rule \emph{Live} in the
+finite checks. Only this outer vote uses $J$. The mixed-channel
+test within a single proposal always uses all $m$ copies.
+
+A rule requiring more than $W/2$ votes would abstain more often.
+Table~\ref{tab:vote} summarizes the decoder.
+
+\begin{table*}[!ht]\centering
+\caption{Prefix reconstruction from local cuts}\label{tab:vote}\small
+\begin{tabular}{@{}l@{}}
+\toprule
+\textbf{Prefix vote} \quad Input: traces, model and emission bound\\
+\midrule
+Initialize the previous group with $W$ copies of the empty estimate.\\
+For each complete group in order, then the terminal singleton:\\
+\quad For each target, start a fresh vote tally.\\
+\qquad Try each available predecessor using the band and length tests.\\
+\qquad Count each valid proposal by its new cuts and entire prefix.\\
+\qquad Of $J$ votes cast, keep a tuple with more than $J/2$, if any.\\
+\quad Replace the previous group only after all targets have voted.\\
+Return the terminal prefix if present, otherwise failure.\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Running time.}
+A trie with $q$ child slots per node gives equal prefixes the same
+node identifier. Appending $v$ takes $O(1+|v|)$ time, comparison of
+two joint tuples takes constant time, and parent pointers recover
+the final word. All anchor tests and searches have constant size.
+
+For each adjacent pair of groups, take the interval on $Y_1$ from
+the earliest cut of the first group to the latest of the second.
+These intervals are disjoint within each parity of the pair index,
+since consecutive groups are separated by at least one letter. Each contains at most $W^2$ proposed
+first-trace segments for that pair. For an interval of length $t$,
+the preliminary length check bounds each segment actually inspected
+on any copy by $t+D$. The work per pair is therefore $O(1+t)$.
+There are $O(n)$ groups and every trace has length at most $(b+1)n$.
+Pairwise string comparisons for a mixed proposal cost
+$O(m^2(1+t+D))$. Along any path, each extension adds at most
+the first-trace increment plus $D$ letters. Telescoping bounds
+the trie depth, including rejected branches, by $|Y_1|+D(g_*+1)$,
+where $g_*$ counts full groups. Since $g_*\le |Y_1|$, total time
+and space are $O(n)$ even on failure.
+
+\subsection{A deterministic condition for success}
+
+For analysis only, partition the \emph{source} from the left into
+tiles of length $M$, leaving a possible shorter last tile. Set
+\[
+        M=2L+b-1,\qquad B=2W+H+1 .
+\]
+A full tile is \emph{good} if its last $L$ letters form an anchor.
+Call a source interval \emph{clean} if none of its slots on any
+copy is marked. Count marks in different copies separately, even
+at the same source position. Our sufficient condition is
+\begin{equation}\label{eq:trace-local}\begin{gathered}
+ \text{Every interval containing at most $B$ complete good tiles}\TraceBreak
+\text{has at most $H$ marks.}
+\end{gathered}\end{equation}
+Here a tile counts only when all its source positions are in the
+interval. Goodness depends only on the source, and cleanliness only
+on the marks.
+
+In copy one, let $s$ and $t$ be the source positions emitting the
+first and last letters of a selected window. Its \emph{footprint} is
+the closed source interval $[s,t]$, including any silent positions.
+These footprints are ordered and disjoint. A slot meeting two windows would have to emit at least
+$b+2$ letters, including the $b$ unused letters between them.
+A cut is \emph{genuine} if its footprint is clean. If its last source
+position is $t$, the window appears intact on every copy, ending
+just after the emissions of source positions $1,\ldots,t$.
+
+% Claim A  |  lem:foot  |  two-column p. 5
+\begin{auxlemma}[Counting footprints]\label{lem:foot}
+Take any mark budget $H\ge1$ and group size $W\ge1$, with
+$D=bH$, $L=2D+1$, $M=2L+b-1$ and $B=2W+H+1$.
+Use greedy windows separated by at least $b$ unused letters.
+Consider a full source or any prefix processed through a source
+boundary, with each slot emitting at most $b+1$ letters.
+Suppose \eqref{eq:trace-local} holds there, counting marked
+slots across all copies. Every source interval containing at most
+$2W$ whole selected footprints contains at most $H$ marks and at
+most $2W+H$ complete good tiles. Count all selected windows,
+even those in an unfinished group.
+\end{auxlemma}
+\begin{proof}
+First, every clean good tile supplies a distinct footprint.
+Write its image as $Y_1(a,a+M]$. Use cuts just before
+windows throughout. The suffix anchor has left cut
+$v=a+M-L=a+L+b-1$. If it was skipped, let $u$ be the last
+selected left cut before $v$. Without such a cut the scan would
+have selected the anchor by $v$. If $v-u\ge L+b$, the anchor
+is eligible after $u$, again a contradiction. Hence
+$v-u<L+b$, so $a\le u<v$ and $u+L<v+L=a+M$.
+The blocking window lies wholly inside the tile.
+
+We claim that \emph{any} source interval containing at most $2W$
+whole footprints contains at most $H$ marks. Otherwise take its
+shortest prefix containing more than $H$ marks. At most $H+1$
+source positions in that prefix are marked, since only the final
+position can take the running total past $H$. Thus at most $H+1$
+complete good tiles in the prefix are not clean. The clean good
+tiles contribute at most $2W$ by the footprint count. This gives
+at most $B$ complete good tiles, contradicting \eqref{eq:trace-local}.
+Once the claim holds, the original interval likewise has at most
+$2W+H$ complete good tiles.
+
+\end{proof}
+
+% Lemma 2.1  |  lem:vote  |  two-column p. 6
+\begin{lemma}\label{lem:vote}
+For $H=r-1\ge1$, emissions from any one of the three
+classes of length at most $b+1$ and marks satisfying
+\eqref{eq:trace-local}, prefix voting returns $x$.
+\end{lemma}
+\begin{proof}
+Apply Claim~\ref{lem:foot} to the span from the first footprint of one group
+to the last footprint of the next. At an outer boundary extend
+the span to the corresponding end of the source. The final span
+includes fewer than $W$ ignored windows as well as the last full
+group. A direct initial-to-terminal step uses the entire source
+and fewer than $W$ windows. In all cases the span contains at most
+$2W$ footprints. Disjointness now implies that each full group
+has at least $W-H=H+1$ genuine cuts.
+
+Inductively, every genuine cut receives the correct estimate.
+All $W$ copies of the initial estimate are correct. The terminal
+boundary is genuine by convention.
+Consider a genuine predecessor and a genuine target in adjacent
+groups. Their intervening source segment lies in the span just
+bounded, so it has at most $H$ marks in total. For an interior
+target its entire footprint lies after the old source cut, so
+$a_i+L\le c_i\le |Y_i|$ for its true ends on every trace.
+The two-copy length bound puts its true end in the search band,
+where it is unique. The same length bound passes the terminal
+test. In a one-sided model $H=m-1$, so some copy is unchanged.
+Any tie at the extremal length gives the source segment too, since
+all length changes have the same sign and a length-preserving
+emission must be the original letter. In the mixed class
+$m-H>m/2$ copies are unchanged. Every genuine predecessor thus
+proposes the same true cuts and the same entire source prefix,
+even if its own cut was different. They supply at least $H+1>W/2\ge J/2$ votes for that tuple, so
+the correct estimate survives even when some other cuts abstain.
+\end{proof}
+
+\subsection{How long can ambiguity persist?}\label{sec:trace-moment}
+
+If there are $g$ good tiles, let $\ell_0,\ldots,\ell_g$ be the numbers of
+consecutive bad full tiles before, between and after them, allowing
+zeros. Ignore any partial tile and put $S(x)=\sum_{i=0}^g \ell_i^r$.
+A stretch of $\ell$ bad tiles can host on the order of $\ell^r$ choices
+of $r$ marked slots. Counting all such stretches avoids using the
+longest one as a bound everywhere.
+
+% Lemma 2.2  |  lem:trace-moment  |  two-column p. 6
+\begin{lemma}\label{lem:trace-moment}
+For $H=r-1\ge1$ and each fixed $x$, the error of prefix voting
+over $\mathcal W_r(p)$ is at most $C_1p^r(n+S(x))$, with
+$C_1$ depending only on $q,m,b$.
+\end{lemma}
+\begin{proof}
+For each tile $j$, look through the $(B+1)$st good full tile
+strictly after $j$, or to the end if there are fewer. Let $F_j$
+count the tiles in this span, including $j$ and any partial tile
+reached. If \eqref{eq:trace-local} fails, take the first $r=H+1$
+marks of a violating interval in source order, breaking ties by
+copy. When the first lies in tile $j$, all must lie within this
+span. A later mark beyond it would put $B+1$ whole good tiles
+inside the interval. There are at most $mM$ choices for the first
+slot and $(mMF_j)^{r-1}$ for the others. Restrict to distinct slots
+and use the joint mark bound conditional on $x$. Lemma~\ref{lem:vote}
+and a union bound give
+\[
+ \Prob(\text{error}\mid x)\le (mM)^r p^r\sum_j F_j^{r-1}.
+\]
+
+Group the tiles into gaps of lengths $g_i=\ell_i+1$ ending with a
+good tile. For the final gap use the partial tile or a dummy endpoint
+if there is none. For starts in gap $i$ we have
+$F_j\le\sum_{k=i}^{i+B+1}g_k$, padding with zeros. There are at most
+$g_i$ starts there. Convexity and the fact that each gap length
+appears in at most $B+2$ sums give
+\[\begin{gathered}
+ \sum_j F_j^{r-1}
+ \le\sum_{i=0}^g\left(\sum_{k=i}^{i+B+1}g_k\right)^r\TraceBreak
+ \le(B+2)^r\sum_{i=0}^g g_i^r
+ \le(B+2)^r2^{r-1}(S(x)+g+1).
+\end{gathered}\]
+This proves the claim since $g\le n$.
+\end{proof}
+
+For a uniform source, full tiles are independently good with some
+fixed probability $0<\delta<1$. For example $0^{L-1}1$ is an anchor
+and $0^L$ is not. At each full-tile start, the number of consecutive
+bad tiles is dominated by a geometric variable with finite $r$th
+moment. Summing those moments over all starts counts at least the
+contribution of every maximal run. Thus $\E S=O(n)$, proving part 1
+of Theorem~\ref{th:trace}.
+\section{A uniform guarantee with one redundant symbol}\label{sec:trace-encode}
+
+For $r=2$, one bad run of length ten costs as much as a hundred
+isolated bad tiles. Lemma~\ref{lem:trace-moment} lets us accept
+either. To save redundancy we count words within this budget.
+To save time we must also reach any given rank without doing
+arithmetic on the entire word.
+
+For $r=1$ the first-copy rule already works for every word.
+Use the identity map for the full message set, or prepend a fixed
+letter to encode $n-1$ letters. Throughout this section assume $r\ge2$.
+
+\subsection{Counting acceptable strings}
+Call a block of $s$ full tiles admissible if its own sum of $r$th
+powers of bad-run lengths is at most $C_0s$. A run meeting either
+edge contributes only its length inside the block, raised to the
+$r$th power.
+
+% Lemma 3.1  |  lem:trace-tail  |  two-column p. 7
+\begin{lemma}\label{lem:trace-tail}
+There are an integer $C_0>0$ and a constant $c_1>0$ such that a block
+of $s$ independent uniform tiles fails the test with probability
+at most $\exp(-c_1 s^{1/r})$ for all sufficiently large $s$.
+\end{lemma}
+\begin{proof}
+Generate the pattern of good and bad tiles by taking independent
+geometric variables $G_i$ with
+$\Prob(G_i\ge k)=(1-\delta)^k$ for integers $k\ge0$. Place $G_i$
+bad tiles followed by a good one, and stop after $s$ tiles.
+This has the required law, and the sum of powers is bounded by
+$\sum_{i=1}^{s+1}G_i^r$, even if the last run is cut short.
+
+Set $\mu=-\ln(1-\delta)$, $z=s^{1/r}$ and
+$\theta=\mu/(2z^{r-1})$. The probability that any of these $G_i$
+exceeds $z$ is at most $(s+1)e^{-\mu z}$. For
+$U_i=G_i^r\mathbf 1_{\{G_i\le z\}}$ we have $\theta U_i\le\mu G_i/2$.
+Since $e^v\le1+ve^v$ for $v\ge0$,
+\[
+ \E e^{\theta U_i}
+ \le 1+\theta\,\E[G_i^r e^{\mu G_i/2}]
+ \le \exp(\theta C_2).
+\]
+Any rational upper bound on the middle expectation suffices
+for $C_2$. One effective choice is $C_2=r!(2/\delta)^{r+1}$. Indeed, with
+$\xi=\sqrt{1-\delta}$, the expectation in the middle is
+$\delta\sum_{k\ge0} k^r\xi^k$. Use $k^r\le r!\binom{k+r}{r}$,
+the power series for $(1-\xi)^{-r-1}$ and $1-\xi\ge\delta/2$.
+
+Take $C_0=\ceil{2C_2}+1$. By independence and Markov's inequality,
+\[
+ \Prob\left(\sum_{i=1}^{s+1} U_i>C_0s\right)
+ \le \exp\bigl(-\theta(C_0s-(s+1)C_2)\bigr)
+ \le e^{-\mu z/2}.
+\]
+Adding the exceptional probability $(s+1)e^{-\mu z}$ gives the
+claim with $c_1=\mu/4$ for large $s$. Computing $C_0$ only requires
+the rational number $\delta$, obtained by enumerating the fixed
+set of tile words.
+\end{proof}
+
+To count completions, charge each bad run as it grows. If the
+current run has length $u$, its contribution $u^r$ has already
+been paid. Extending it costs $\psi(u)=(u+1)^r-u^r$.
+A good tile ends it at no extra cost. Let $A(j,u,z)$ count
+completions with $j$ tiles remaining and integer budget $z$
+left. If $\nu$ of the $Q_0=q^M$ tile words are good, then for
+$j>0$ and $z\ge0$,
+\[
+ A(j,u,z)=\nu A(j-1,0,z)+(Q_0-\nu)A(j-1,u+1,z-\psi(u)).
+\]
+Test for negative budget first and return zero even at $j=0$.
+Otherwise $A(0,u,z)=1$. Both transitions preserve $j+u\le s$,
+since the bad transition increases $u$ by exactly one.
+There are $O(s^3)$ states with $j+u\le s$ and $0\le z\le C_0s$,
+each storing a count of at most $Q_0^s$, hence $O(s)$ bits.
+Use ranks starting at zero. Order good words first and bad words
+second, lexicographically within each class. Each individual tile
+word occupies a range of ranks equal in size to its completion
+count. Select the containing range and subtract its start to map a
+rank to a word. Adding the skipped counts gives the inverse.
+
+With $s=\floor{n/M}$ we can now use all $A(s,0,C_0s)$ admissible
+blocks and append any suffix of $n-Ms$ letters. Every resulting
+word has $S(x)\le C_0s$. Filling the table and ranking or
+unranking use $O(n^4)$ bit operations for fixed parameters:
+each of $O(n^3)$ states adds counts and multiplies them by fixed
+integers in $O(n)$ bit operations. Computing the budget increments
+by elementary arithmetic on $O(\log n)$ bits fits this bound. Since $s\ge n/(2M)$ for large $n$, the omitted
+fraction is at most $\exp(-c_2 n^{1/r})$ for some $c_2>0$. This gives
+the construction in part 3 of Theorem~\ref{th:trace}.
+
+\subsection{Sharing one symbol across blocks}
+Suppose each block rules out one word in a million. Paying a
+whole symbol in every block would waste almost all of that block's
+capacity. We want one extra symbol to cover the losses over the
+entire word. With at most $n$ blocks, a failure probability
+$n^{-3}$ per block leaves a fraction at least $1-n^{-2}$ available.
+
+\paragraph{Choosing the block length.}
+Fix an integer $c_0\ge1$, taking $c_0=1$ for one redundant
+symbol. Write $b_n=\ceil{\log_2(n+2)}$ and take the least
+positive integer $\eta_{\rm blk}$ with $(1-\delta)^{\eta_{\rm blk}}\le 2^{-2(c_0+3)}$.
+Set
+\begin{equation}\label{eq:block-size}\begin{gathered}
+ s=(\eta_{\rm blk} b_n)^r,\qquad P=Ms,\TraceBreak
+ k=\floor{n/P},\qquad t=n-kP .
+\end{gathered}\end{equation}
+For $s\le j<2s$ keep $z=s^{1/r}$ and $\theta=\mu/(2z^{r-1})$
+fixed even in a block of $j$ tiles. Then
+$C_0j-(j+1)C_2\ge j+(j-1)C_2\ge z^r$.
+The two terms in the proof of Lemma~\ref{lem:trace-tail} bound
+the failure probability of any block of $j$ tiles, $s\le j<2s$
+and $j\le n$, by
+\[
+ (j+1)2^{-2(c_0+3)b_n}+2^{-(c_0+3)b_n}
+ \le n^{-(c_0+2)} .
+\]
+The exponent $1/r$ in the tail estimate explains why the block
+length need only grow as $(\log n)^r$. We can choose $\eta_{\rm blk}$ by
+rational comparisons once we know the requested loss.
+
+\subsection{Linear time with bounded precision}\label{sec:trace-linear}
+
+We work one letter at a time. The ideal weight of a letter is
+proportional to its number of completions. Arithmetic coding
+represents these weights by interval lengths. Pikus, Xu and
+Kramer~\cite{PXK} study rate loss in finite-precision distribution
+matching. Here the entire rounding loss must fit inside one symbol,
+and all digit refills together must take linear time.
+
+% Lemma 3.2  |  lem:trace-linear  |  two-column p. 7
+\begin{lemma}\label{lem:trace-linear}
+Let $\mathcal U\subseteq\A^n$ have size $N_{\mathcal U}>0$. Let $T$ be a positive
+integer bounded by a polynomial in $n$, and let $1\le R_0<T$ and
+$h\ge0$ be integers. At each prefix of length below $n$ having a completion in
+$\mathcal U$, let $\pi_j$ be the conditional probability of the
+next letter $j$ under the uniform law on $\mathcal U$.
+Suppose we can construct in $O(n)$ time and space a table with
+constant-time state transitions supplying the weights
+\[
+             \omega_j=\floor{(T+2q)\pi_j},\qquad 0\le j<q .
+\]
+If
+\[
+              R_0q^h(1+2q/T)^n<N_{\mathcal U} ,
+\]
+then $R_0 q^h$ messages can be encoded into $\mathcal U$ and
+recovered in $O(n)$ time and space on a word RAM with multiplication
+and integer division. In particular, for $N_{\mathcal U}>(8/7)q^{n-1}$ we may
+take $R_0=1$, $h=n-1$ and the first power of two $T\ge16q(n+1)$,
+provided the table is available for that $T$.
+\end{lemma}
+
+\begin{proof}
+A message consists of an integer $v_0\in[0,R_0)$ and a string of
+$h$ base-$q$ digits. Write $X$ for the integer formed by appending
+these digits to $v_0$. At step $i$ we have a position $v_{i-1}$
+in an integer interval $[0,R_{i-1})$. All intervals below are
+half-open and have integer endpoints.
+
+\begin{enumerate}
+\item Choose the least $f_i\ge0$ with
+$U_i=R_{i-1}q^{f_i}\ge T$. Append the next $f_i$ digits to
+$v_{i-1}$, padding on the right with zeros as necessary.
+If only $t<f_i$ digits remain, append those $t$ digits and
+multiply by $q^{f_i-t}$. This includes $t=0$.
+This gives a position $\tilde v_i\in[0,U_i)$.
+\item In letter order give letter $j$ a nominal interval of length
+$\nu_j=\floor{U_i \omega_j/T}$ starting at $o_{i,j}=\sum_{\ell<j}\nu_\ell$.
+Intersect each interval with $[0,U_i)$.
+\item Emit the letter $j$ whose interval contains $\tilde v_i$.
+Set $o_i=o_{i,j}$, $v_i=\tilde v_i-o_i$ and
+$R_i=\min(\nu_j,U_i-o_i)$. Follow the transition for $j$.
+\end{enumerate}
+
+The intervals cover $[0,U_i)$, since the extra $2q$ before rounding
+gives
+\[
+ \sum_j \omega_j\ge T+q,\qquad
+ \sum_j \nu_j\ge U_i\frac{T+q}{T}-q\ge U_i .
+\]
+A selected letter has positive probability. We have $T\le U_i<qT$
+at every step, by minimality when $f_i>0$ and by $R_{i-1}<qT$
+otherwise. The induction continues since $R_i\le U_i<qT$,
+even if a letter has probability one. For example, if $q=2$, $U_i=T=256$ and
+$(\pi_0,\pi_1)=(1/3,2/3)$, the weights are $86,173$ and the
+actual lengths are $86,170$. The second interval loses its last
+three positions.
+
+\paragraph{How much can a selected interval shrink?}
+The nominal length and the room left after preceding intervals obey
+\[\begin{gathered}
+ \frac{\nu_j}{U_i}\ge \pi_j-\frac1T-\frac1{U_i},\TraceBreak
+ 1-\frac{o_{i,j}}{U_i}
+ \ge 1-(1+2q/T)(1-\pi_j)\ge \pi_j-\frac{2q}{T}.
+\end{gathered}\]
+Thus $R_i/U_i\ge\pi_j/2$ if $T\pi_j\ge4q$. Otherwise
+$U_i\pi_j<4q^2$ and $R_i\ge1$ for a selected letter. Combining
+these cases with the nominal upper bound gives
+\[
+       \frac{\pi_j}{4q^2}\le\frac{R_i}{U_i}
+                        \le (1+2q/T)\pi_j .
+\]
+Some letters of positive probability may have empty intervals.
+Only nonempty intervals are used in this estimate.
+
+Write $F_{\rm tot}=\sum_{i=1}^n f_i$, counting padding too. The probabilities
+along any completed path telescope to $1/N_{\mathcal U}$. Multiplication yields
+\[
+ \frac{R_0 q^{F_{\rm tot}}}{(4q^2)^n N_{\mathcal U}}
+ \le R_n
+ \le \frac{R_0 q^{F_{\rm tot}}}{N_{\mathcal U}}(1+2q/T)^n
+ < q^{F_{\rm tot}-h}.
+\]
+Since $R_n\ge1$, all $h$ digits have been read and $F_{\rm tot}>h$.
+The other direction gives
+$F_{\rm tot} \le \log_q(qT)+n\log_q(4q^2)+\log_q N_{\mathcal U}=O(n)$
+because $R_n<qT$ and $N_{\mathcal U}\le q^n$. This also bounds the number of
+digits along any valid partial path, whose probability is at least
+$1/N_{\mathcal U}$. An attempted next refill before rejection costs at most
+$O(\log T)$ extra digits.
+
+\paragraph{Finding the unique possible message.}
+The output word alone determines the path, hence all the $f_i$,
+$o_i$ and $R_i$. Let $X_i$ append the first $\sum_{\ell\le i} f_\ell$
+digits of the zero-extended input stream to $v_0$. Set $Z_0=0$
+and $Z_i=q^{f_i}Z_{i-1}+o_i$. Appending the same digits to the
+current position and subtracting $o_i$ proves $X_i=Z_i+v_i$
+by induction. At the end $F_{\rm tot}>h$, giving
+\[
+ Xq^{F_{\rm tot}-h}=Z+v_n,\qquad
+ Z=\sum_{i=1}^n o_i q^{\sum_{\ell>i}f_\ell}.
+\]
+The interval $[Z,Z+R_n)$ is shorter than the spacing $q^{F_{\rm tot}-h}$
+of padded message integers. It contains at most one of them.
+
+To invert, replay the path, rejecting any empty interval.
+Every completed nonempty path lies in $\mathcal U$ since each
+chosen transition has positive weight. Thus $F_{\rm tot}>h$ holds even
+before we know whether a message maps to this word. Compute
+the digits of its lower endpoint $Z$ by setting $z_n=0$ and working
+backwards. For $i=n,\ldots,1$ divide
+\[
+        z_i+o_i=z_{i-1}q^{f_i}+\beta_i,\qquad
+        0\le \beta_i<q^{f_i}.
+\]
+Since $o_i+R_i\le U_i=R_{i-1}q^{f_i}$, induction gives
+$0\le z_{i-1}<R_{i-1}$. Starting with $z_0$ and appending the
+$\beta_i$ in forward order, each in exactly $f_i$ digits, gives $Z$.
+A group with $f_i=0$ contributes no digits. To form the only possible
+message $\ceil{Z/q^{F_{\rm tot}-h}}$, keep $z_0$ and the first $h$ appended
+digits. If the boundary falls inside the $f_i$ digits of $\beta_i$,
+keep its high digits and include only its low digits in the
+discarded part. Increment the combined number if any discarded digit is
+nonzero, carrying into $z_0$ when needed. Reject overflow past
+$R_0-1$ in the leading integer and reencode to verify membership.
+
+Each refill takes one multiplication by $q$ per digit, with no
+array indexed by $T$. Expanding the remainder groups in the inverse
+and testing the carry also cost $O(n+F_{\rm tot})$ time. Each $q^{f_i}$ is below $qT$ and all
+transition products are $O(T(T+2q))$ for fixed $q$. Thus they fit
+in $O(\log(n+2))$ bits with a constant depending on the degree
+of the polynomial bound for $T$. We store the path and digits in linear space,
+never forming $X$ or $Z$ in a single word. Finally,
+$(1+2q/T)^n\le e^{1/8}<8/7$ when $T\ge16q(n+1)$, proving the
+particular case.
+\end{proof}
+
+\paragraph{Using the last few tiles.}
+Conditional weights let us vary block lengths. When $k\ge1$, attach the
+$\floor{t/M}$ remaining full tiles to the last block, leaving
+fewer than $M$ letters free. Each block now has $j$ tiles with
+$s\le j<2s$ and budget $C_0j$. By \eqref{eq:block-size} and its
+tail estimate, the fraction retained is at least $1-n^{-(c_0+1)}$.
+If $s^{r-1}>C_0$, every such block contains a good tile.
+A run can then meet only two blocks, so
+\begin{equation}\label{eq:join}
+         S(x)\le 2^{r-1} C_0\floor{n/M}.
+\end{equation}
+This avoids paying for a possible run of $s$ bad tiles in a free
+suffix. In particular, we need room for only one block.
+
+\paragraph{Constructing the table.}
+In a constrained block the state consists of $(J,u,z)$ from the
+counting recurrence, with $J$ including the current tile, together
+with the prefix already read in that tile. Enumerate the at most
+$q^M$ tile words extending this prefix. Each good word contributes
+$A(J-1,0,z)$ completions and each bad word contributes
+$A(J-1,u+1,z-\psi(u))$. Sum these counts for the parent and
+separately for each next letter. Later blocks and the free suffix
+cancel from the conditional probabilities. At a positive parent,
+divide each child count times $T+2q$ by the parent count, taking
+the integer quotient. Completing a tile updates $(J,u,z)$ and
+completing a block resets it to $(j,0,C_0j)$ for the next block
+of $j$ tiles.
+Negative remaining budget gives zero completions even on
+the last tile, so such a completed tile cannot be selected.
+Reset after every block regardless of the final run length.
+A block counter and a remaining-length counter select the shared
+table or the uniform free suffix in constant time per letter.
+A linear scan can mark the table and reset points for each coordinate,
+also for the higher-density encoder.
+
+The budget also limits the number of table entries. For example,
+when $r=2$, a run of length ten has already spent a hundred
+units, even if it ends at the next tile. In a reachable state,
+$u^r+z\le 2C_0s$, so $u\le(2C_0s)^{1/r}$. We may omit larger
+values of $u$ from the table. A transition that would exceed the
+bound necessarily overspends its budget, and a good tile resets
+$u$ to zero. Thus the number of states is
+$O_{q,m,b}(s^{2+1/r})$, counting the at most $q^M$ possible tile
+prefixes. Each state examines at most $q^M$ completions of a tile.
+With $\tau=1+2Ms\log_2 q+\log_2(T+2q)$, building the counts
+$A(J,u,z)$ by addition costs $O_{q,m,b}(s^{2+1/r}\tau)$ bit
+operations. Including the rounded weights and schoolbook division
+costs $O_{q,m,b}(s^{2+1/r}\tau^2)$ in total.
+For fixed $c_0$ and $T=O_q((n+1)n^{c_0})$, $\log T=O(\log n)=O(s)$ since $r\ge2$, so this is
+\[
+ O_{q,m,b,c_0}(\log^{4r+1}(n+2))=o(n).
+\]
+This asymptotic comparison can require very large $n$ even for
+two reads. The powers of two used in
+our applications are convenient choices, not a requirement of
+the lemma. For large $n$ we have
+$N_{\mathcal U}\ge(1-n^{-2})q^n>(8/7)q^{n-1}$. The lemma thus gives the
+one-symbol guarantee including preprocessing.
+
+\paragraph{An arbitrarily small inverse-polynomial loss.}
+Use \eqref{eq:block-size} with an integer $c_0\ge\max\{c,1\}$. Let $h_{\rm lead}$ be the least
+integer with $A_*=q^{h_{\rm lead}}\ge n^{c_0}$. For large $n$, $h_{\rm lead}<n$.
+Use every message of length $n$ except those whose first $h_{\rm lead}$
+digits are all $q-1$. For $q=4$ and $h_{\rm lead}=2$, for instance, this
+keeps 15 of the 16 leading pairs.
+
+Take $R_0=A_*-1$, $h=n-h_{\rm lead}$ and the first power of two
+$T\ge16q(n+1)A_*$. The leading $h_{\rm lead}$ digits supply $v_0$. Since
+$A_*<q n^{c_0}$, the precision is polynomial and the product
+language satisfies $N_{\mathcal U}\ge(1-1/(4A_*))q^n$ for large $n$.
+Using $e^v\le1/(1-v)$ for $0\le v<1$ gives
+\[\begin{gathered}
+ \frac{R_0q^h(1+2q/T)^n}{q^n}
+ \le (1-1/A_*)e^{1/(8A_*)}\TraceBreak
+ \le \frac{1-1/A_*}{1-1/(8A_*)}
+ < 1-\frac1{4A_*}.
+\end{gathered}\]
+The lemma applies. The retained fraction is $1-1/A_*\ge1-n^{-c}$,
+and the time and space constants may depend on $c_0$. This finishes
+part 2 of Theorem~\ref{th:trace}.
+
+\subsection{Why a small exclusion is necessary}\label{sec:exclude}
+Fix a proposed error constant $C$. Take $w=\ceil{\kappa n^{1/r}}$ with
+$\kappa>0$ to be chosen, and set $j=\floor{w/2}$. For large $n$ we have
+$4\le w\le n$. Pair the two prefixes
+\[
+        0^j 1^{w-j},\qquad 0^{j+1}1^{w-j-1}
+\]
+with the same arbitrary suffix of length $n-w$. Use independent
+marks with $p=1/w$. For deletions, delete one $1$ from the first
+prefix or one $0$ from the second. With no other prefix marks
+both observations start with the same $0^j1^{w-j-1}$. For insertions
+use one uniform extra letter just before each marked letter, independently. In
+the first prefix insert a $0$ before a $0$, and in the second
+insert a $1$ before a $1$. With no other prefix marks both yield
+$0^{j+1}1^{w-j}$. The mixed class contains the deletion channel.
+
+In either case there are at least $w/4$ eligible positions per
+prefix. Each trace has probability at least
+\[
+ (w/4)p(1-p)^{w-1}/q\ge 1/(4eq)
+\]
+of the specified event, allowing the factor $1/q$ even for deletions.
+Suffix observations have the same law and are independent of these
+events. They need not be error-free. Thus the two laws of the entire
+trace tuple share a common subdistribution of mass at least
+$\gamma=(4eq)^{-m}$. On this common mass the two error probabilities
+sum to at least $\gamma$, even for a randomized decoder.
+
+Choose $\kappa$ so that $C/\kappa^r<\gamma/2$. Since $Cnp^r\le C/\kappa^r$,
+at most one member of each pair can be retained. The $q^{n-w}$
+suffixes give disjoint pairs, so the omitted fraction is at least
+$q^{-w}\ge\exp(-(\kappa+1)(\ln q)n^{1/r})$. This completes part 3.
+
+\paragraph{Prescribed small one-sided rates.}
+For independent deletions or independent uniform insertions, the same exponent also holds
+along any prescribed sequence $p>0$ with $np^m\to0$.
+Use the same $w=\ceil{\kappa n^{1/m}}$, now keeping the prescribed
+$p$. Since $m\ge2$, eventually $4\le w\le n$, so each side
+has at least $w/4$ eligible positions. Now $wp\to0$ and
+$(1-p)^{w-1}\ge1-wp\ge1/2$ eventually. The event on each copy has probability
+at least $(w/4)p(1-p)^{w-1}/q\ge wp/(8q)$ eventually. The factor
+$1/q$ pays for the extra letter and can be dropped for deletions.
+The common mass is at least $(wp/(8q))^m$. Choosing
+$\kappa^m>2C(8q)^m$ again rules out retaining both words.
+This argument uses $r=m$ and does not give the same conclusion
+for the independent two-sided mixture.
+\section{Converses}\label{sec:trace-lower}
+
+Two mechanisms limit every decoder. Some letters are lost from all
+copies, and letters that survive somewhere may still be impossible to
+place. For deletions the first mechanism can be isolated exactly, and
+it already gives sharp constants (Section~\ref{sec:degrade}).
+Insertions and substitutions leave no such common loss, and
+Section~\ref{sec:hidden} develops a device that covers all channels of
+Theorem~\ref{th:threshold}.
+
+\subsection{Deletions: one deletion channel inside another}\label{sec:degrade}
+
+Write $\mathsf D_m(p)$ for the channel that passes its input through $m$
+independent deletion channels, each deleting every letter
+independently with probability $p$, and $\mathsf{BDC}(\delta)=\mathsf
+D_1(\delta)$. A letter deleted from every copy is lost for good. The
+next lemma says that nothing else about $x$ is lost before that point.
+It is the decomposition of Srinivasavaradhan, Du, Diggavi and
+Fragouli~\cite[Theorem~3]{SDDF}, who used it to design reconstruction
+algorithms. We include the short proof and use it for converses.
+
+% Lemma 4.1  |  lem:degrade  |  two-column p. 9
+\begin{lemma}[Degradation \cite{SDDF}]\label{lem:degrade}
+For all $m\ge1$ and $p\in[0,1]$ there is a channel $\mathsf G_{m,p}$
+from words to $m$-tuples of words such that $\mathsf D_m(p)$ is the
+composition of $\mathsf{BDC}(p^m)$ followed by $\mathsf G_{m,p}$.
+Consequently, for every code and every randomized decoder returning
+lists of at most $\Lambda\ge1$ words over $\mathsf D_m(p)$, there is a
+decoder with the same list size over $\mathsf{BDC}(p^m)$ with the same
+success probability on every codeword.
+\end{lemma}
+\begin{proof}
+Attach to each source position $i$ a pattern $\Pi_i\in\{0,1\}^m$,
+where $\Pi_i(c)=1$ means that copy $c$ deletes $x_i$. The patterns are
+independent of $x$ and of each other, each with the product
+Bernoulli$(p)$ law. Let $Z$ be the set of positions with
+$\Pi_i=1^m$ and let $y$ be $x$ with the positions in $Z$ removed. Each
+position lies in $Z$ independently with probability $p^m$, so $y$ is
+the output of $\mathsf{BDC}(p^m)$. For $p<1$, conditional on $Z$ the
+remaining patterns are independent with the product law conditioned
+to differ from $1^m$, and copy $c$ is obtained from $y$ by deleting the
+letters whose pattern has a one in coordinate~$c$. This conditional
+law depends on $(m,p)$ and $|y|$ only. Applying it to $y$ defines
+$\mathsf G_{m,p}$. For $p=1$ all traces are empty. A decoder $\psi$ for
+$\mathsf D_m(p)$ yields the decoder $y\mapsto\psi(\mathsf G_{m,p}(y))$
+for $\mathsf{BDC}(p^m)$, using fresh randomness.
+\end{proof}
+
+The lemma does not make the two channels equivalent. The channel
+$\mathsf G_{m,p}$ creates ambiguities of its own, such as $01$ and $10$
+in the introduction, and on unshaped words these can dominate
+(Section~\ref{sec:exclude}). Section~\ref{sec:transfer} shows that on
+shaped words they never cost more, in order, than common deletions.
+
+For a word $x$ write $\mathrm{runs}(x)$ for its number of maximal runs
+of equal letters and $\mathcal D_j(x)\subseteq\A^{n-j}$ for the set of
+words obtained by deleting $j$ letters.
+
+% Theorem 4.2  |  th:sharp  |  two-column p. 10
+\begin{theorem}[Sharp converse for deletions]\label{th:sharp}
+Fix $q\ge2$, $m\ge1$, $j\ge1$ and $0<\epsilon\le1$. There are $n_0$
+and $c>0$, depending only on $q,j,\epsilon$, with the following
+property. Let $n\ge n_0$, $\Lambda\ge1$ and let $\mathcal C\subseteq\A^n$
+satisfy
+\begin{equation}\label{eq:sharp-density}
+ |\mathcal C|\ \ge\ (1+\epsilon)\,\Lambda\,j!\,\frac{q^n}{((q-1)n)^j}.
+\end{equation}
+Then for every $p\in[0,1]$, every list decoder for $\mathsf D_m(p)$ with
+lists of at most $\Lambda$ words misses a uniform codeword with
+probability at least
+\[
+ c\binom nj p^{mj}(1-p^m)^{n-j}.
+\]
+In particular the error is at least $c\min\{1,\lambda\}^j/(8\,j!)$,
+where $\lambda=np^m$.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:degrade} it suffices to treat $\mathsf{BDC}(\delta)$
+with $\delta=p^m$. The event that exactly $j$ letters are deleted has
+probability $\binom nj\delta^j(1-\delta)^{n-j}$. Given this event the
+deleted set is uniform among the $j$-subsets, independently of the
+codeword, and the decoder sees the result $y\in\A^{n-j}$. For
+$x\in\mathcal C$ let $w(x,y)$ be the number of $j$-subsets whose
+removal turns $x$ into $y$. A list $\mathcal L(y)$ of size at most
+$\Lambda$ succeeds with conditional probability
+$\sum_y\sum_{x\in\mathcal L(y)}w(x,y)/(\binom nj|\mathcal C|)$, and
+randomized decoders are mixtures of such lists. Let
+$N(y)$ be the number of codewords with $w(x,y)>0$. Every positive
+weight is at least one, so the weights outside the list sum to at least
+$N(y)-\Lambda$. Since $\sum_y N(y)=\sum_{x}|\mathcal D_j(x)|$ and there
+are at most $q^{n-j}$ outputs, the conditional error is at least
+\begin{equation}\label{eq:runs-error}
+ \frac{\sum_{x\in\mathcal C}|\mathcal D_j(x)|-\Lambda q^{n-j}}
+      {\binom nj|\mathcal C|}.
+\end{equation}
+
+Next, $|\mathcal D_j(x)|\ge\binom{\mathrm{runs}(x)-j+1}{j}$, a bound of
+Levenshtein~\cite{lev66} that we verify for any alphabet $q\ge2$. Choose $j$
+runs, no two consecutive, and delete one letter from each. Comparing
+the result $z$ with $x$ position by position, the first disagreement
+occurs at the last letter of the first chosen run, whether that run
+shrinks or disappears, because the following run is untouched. After
+that point $z$ agrees with $x$ shifted by one until the last letter of
+the second chosen run, which again differs from the next letter since
+the runs are not consecutive, and so on. If the last chosen run ends
+$x$, no further disagreement occurs, and the choice is still
+determined. Thus $z$ determines the choice, and
+there are $\binom{\mathrm{runs}(x)-j+1}{j}$ choices.
+
+Under the uniform law on $\A^n$, $\mathrm{runs}(x)-1$ is binomial with
+parameters $n-1$ and $1-1/q$. Fix $\gamma>0$. By Hoeffding's inequality
+at most $q^ne^{-2\gamma^2(n-1)}$ words have fewer than $(1-1/q-\gamma)n$
+runs, and by \eqref{eq:sharp-density} this is at most $\gamma|\mathcal
+C|$ for large $n$, uniformly in $\Lambda$. Hence the first term of \eqref{eq:runs-error} is at
+least $(1-\gamma)(1-1/q-\gamma)^j-o(1)$, while \eqref{eq:sharp-density}
+bounds the second term by $(1-1/q)^j/(1+\epsilon)+o(1)$. For $\gamma$
+small in terms of $q,j,\epsilon$ the difference exceeds
+$c=(1-1/q)^j\epsilon/(4(1+\epsilon))$. For $\lambda\le1$ the last assertion uses
+$\binom nj\ge n^j/(2\,j!)$ and $(1-\delta)^{n}\ge1/4$ for $n\ge n_0$.
+For $\delta>\delta_0=1/n$, $\mathsf{BDC}(\delta)$ is
+$\mathsf{BDC}(\delta_0)$ followed by
+$\mathsf{BDC}((\delta-\delta_0)/(1-\delta_0))$, so the error at
+$\delta$ is at least that at $\delta_0$, where $\lambda=1$.
+\end{proof}
+
+Levenshtein's counting argument~\cite{lev66}, which extends verbatim
+to $q$ letters, shows that a code correcting $j$ deletions has at most
+$(1+o(1))\,j!\,q^n/((q-1)n)^j$ words. Theorem~\ref{th:sharp} gives,
+with no loss in the constant, the same density as a necessary
+condition for error below order $\min\{1,\lambda\}^j$, for every
+number of copies and every list size.
+In redundant symbols, error $o(\lambda^j)$ with lists of size $\Lambda$
+requires
+\[
+ n-\log_q|\mathcal C|\ \ge\ j\log_q\big((q-1)n\big)-\log_q(j!\,\Lambda)-o(1).
+\]
+For binary codes, $j=1$ and unique decoding the threshold density is $(1+o(1))/n$.
+Varshamov--Tenengolts codes have density at least $1/(n+1)$, and
+Section~\ref{sec:equiv} shows that they reach order $\lambda^2$. The
+first transition is therefore sharp to within $o(1)$ redundant bits.
+
+\subsection{Insertions and substitutions: hiding block boundaries}\label{sec:hidden}
+
+Lemma~\ref{lem:degrade} has no counterpart for the other channels.
+Letters inserted at the same position of all copies are usually
+different, and they show the decoder where they are. A substitution
+that hides a letter must corrupt half of the copies, and the decoder
+sees the disagreement. Revealing the location of such an event would
+make it harmless: a single parity symbol repairs a known erasure. The
+converse must therefore keep the decoder uncertain about \emph{where}
+the ambiguity occurred, even after it receives a great deal of other
+information.
+
+The following device treats all channels of
+Theorem~\ref{th:threshold}. Independently of the uniform source and of
+the channel, draw $N\le\lfloor n/4\rfloor$ independent block lengths,
+each equal to two or three with probability $1/2$. Cut that many
+consecutive blocks from the start of the source and call the remaining
+suffix the tail. Choose a prefix-free pair of words $u,v$, and for each
+fix one history that produces the same tuple of observed blocks from
+it (Table~\ref{tab:trace-templates} and Figure~\ref{fig:trace-hidden}).
+Other histories giving the same output do not count. An occurrence of
+$u$ or $v$ is \emph{hidden} if its specified history occurs. To retain
+only a fraction $\omega$ of the hidden occurrences of a type, toss an
+independent coin of bias $\omega$ per block, invisible to the decoder.
+Write $r_-\le r$ for the numbers of marks in the two histories.
+
+\begin{figure*}[!ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=.78cm,font=\small,>=Stealth]
+\node[anchor=east] at (-.1,1.8) {source A};
+\node[anchor=east] at (-.1,.55) {source B};
+\foreach \y/\a/\b in {1.8/01/001,.55/001/01}{
+  \node[draw=sea,fill=sea!6,minimum width=1.6cm] at (1,\y) {\texttt{\a}};
+  \node at (3.1,\y) {$\cdots$};
+  \node[draw=sea,fill=sea!6,minimum width=1.6cm] at (5.1,\y) {\texttt{\b}};
+  \node[anchor=west] at (6.15,\y) {same tail};
+}
+\draw[->,ink] (1,.15)--(1,-.65);
+\draw[->,ink] (5.1,.15)--(5.1,-.65);
+\foreach \x in {1,5.1}
+ {\node[draw=ink,fill=ink!5,align=center] at (\x,-1.55)
+   {\texttt{001}\\\texttt{01}\\\texttt{01}};}
+\node[anchor=west,align=left] at (6.15,-1.55)
+  {Identical observations\\under the specified histories};
+\end{tikzpicture}
+\caption{Insertions and deletions with $m=3$. The short block yields
+the displayed observations by one insertion and the long block by two
+deletions. Exchanging the two blocks preserves the total length, the
+observations and the product of the likelihoods. A decoder that knows
+$n$ still has to decide where the long block was.}
+\label{fig:trace-hidden}
+\end{figure*}
+
+\begin{table*}[!ht]
+\centering\small
+\caption{Specified histories. Every change is at the first letter:
+insert a zero, delete the first zero, or substitute the first letter.
+No other slot of the block is marked in any copy. A split tuple lists
+the observation in the first $\lfloor m/2\rfloor$ copies and then in the
+remaining copies.}
+\label{tab:trace-templates}
+\begin{tabular}{@{}llllc@{}}
+\toprule
+Channel & $u$ & $v$ & Common observations & $(r_-,r)$\\
+\midrule
+Deletion & $01$ & $001$ & $01$ in all & $(0,m)$\\
+Insertion & $001$ & $01$ & $001$ in all & $(0,m)$\\
+Substitution & $01$ & $11$ & $11$ then $01$ & $(\lfloor m/2\rfloor,\lceil m/2\rceil)$\\
+Insertion or deletion & $01$ & $001$ & $001$ then $01$ & $(\lfloor m/2\rfloor,\lceil m/2\rceil)$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Use the substitution row whenever substitutions have positive
+probability, and the last row for mixtures of insertions and
+deletions. Under the uniform source a block is hidden with type $u$ or
+$v$ with probabilities $\pi_u\sim\tau_up^{r_-}$ and $\pi_v\sim\tau_vp^r$
+as $p\to0$, where $\tau_u,\tau_v>0$ include the factors $q^{-|u|}/2$
+and $q^{-|v|}/2$ for the source block. Conditioning on all block
+lengths separates the letters and the channel randomness into disjoint
+blocks, and averaging each block over its own length gives independent
+trials. Hence the counts $J_u,J_v$ of hidden $u$ and $v$ are
+multinomial. The random total length causes no truncation since
+$3N\le n$.
+
+% Lemma 4.3  |  lem:trace-genie  |  two-column p. 11
+\begin{lemma}\label{lem:trace-genie}
+Let $\mathcal F$ be generated by the traces, the indices and counts of
+hidden blocks, the ordered nonhidden source blocks with their indices
+and lengths but without absolute positions, the tail, and the
+boundaries of all observed blocks in every trace. Under the uniform
+source, for every decoder using $\mathcal F$, possibly with independent
+randomness, and every event $E$ determined by $(J_u,J_v)$, the joint
+probability of success and $E$ is at most
+$\E[\mathbf 1_E\binom{J_u+J_v}{J_u}^{-1}]$. For a uniform codeword from
+a code of density at least $\rho_{\min}$, it is at most
+$\rho_{\min}^{-1}$ times this bound.
+\end{lemma}
+\begin{proof}
+Fix an atom of $\mathcal F$. Let $b_z$ be the probability that a block
+of type $z\in\{u,v\}$ is hidden, retention included, and for a
+nonhidden block $i$ let $a_i$ be the probability, given its word, of
+its observed output and nonhidden status, summed over all histories.
+The atom together with any compatible assignment of $u$ and $v$ to the
+hidden indices has probability
+$q^{-n}2^{-N}L_{\rm tail}\,b_u^{J_u}b_v^{J_v}\prod_ia_i$, where
+$L_{\rm tail}$ is the likelihood of the tail. The hidden lengths have a
+fixed sum, so the tail starts at the same place for every assignment,
+and all assignments are equally likely. They give distinct sources,
+since the first differing block distinguishes them by
+prefix-freeness. The conditional success probability is therefore at
+most the reciprocal of the number of assignments. For a code, run its
+decoder on a uniform word and count only successes on codewords. The
+uniform law conditioned on membership is the code input law.
+\end{proof}
+
+\paragraph{Many hidden blocks.}
+Take $N=\lfloor n/4\rfloor$. Since $\binom{k+l}{k}\ge2^{\min(k,l)}$,
+\[\begin{gathered}
+ \success\le\rho_{\min}^{-1}\big((1-\pi_u/2)^N+(1-\pi_v/2)^N\big)\TraceBreak
+ \le2\rho_{\min}^{-1}\exp(-cnp^r)
+\end{gathered}\]
+for some $c>0$. This settles the case $np^r\to\infty$. When the
+expected number of rare blocks stays bounded, the factor
+$\rho_{\min}^{-1}$ is too costly, and we count instead how many
+alternative placements survive the code constraint.
+
+\paragraph{How many placements survive the code?}
+A rare block $v$ is ambiguous only if some hidden $u$ can trade places
+with it. With $j$ rare blocks the possible relocations may overlap.
+Write $\rho=|\mathcal C|/q^n$ and $\eta=\min\{1,np^r\}$. For every
+$j\ge1$ there are $C_j,c_j>0$, depending on $q,m,j$ and the operation
+law, such that for $\rho\ge C_j/n^j$ and large $n$
+\begin{equation}\label{eq:swap}
+ \error\ge c_j\,\eta^j\min\{1,\rho(np^{r_-})^j\}.
+\end{equation}
+The first factor is the cost of $j$ rare blocks and the second is the
+chance that one of their alternative placements is allowed.
+
+Group parsed inputs into classes by fixing the tail, all blocks other
+than $u,v$ with their indices, and the counts $a,h$ of $u$ and $v$.
+Under the uniform source the set $S_v$ of $v$ positions is uniform over
+the $h$-subsets of the $a+h$ available indices, by the exchange argument
+above. Under the code input, with probability at least $1/2$ both
+counts are $\Theta(n)$ and the fraction $f$ of $h$-subsets that give
+codewords is at least $\rho/4$. Indeed each count is binomial with
+linear mean under the uniform source, so a fixed relative deviation
+has probability $e^{-\Omega(n)}/\rho$ under the code, and classes with
+$f<\rho/4$ have total probability at most $1/4$ under the code.
+
+Retain hidden $v$ events independently with probability
+$\min\{1,1/(np^r)\}$. In a good class exactly $j$ of them survive with
+probability $\Omega(\eta^j)$, since $h=\Theta(n)$ and each survives with
+probability $\Theta(\eta/n)$. Their positions form a uniform $j$-subset
+of the allowed set $S_v$. Remove them and call the rest $T_0$; this is
+the set of revealed $v$ positions. Let $A(T_0)$ be the number of ways
+to complete $T_0$ to an allowed set. Each possible $T_0$ arises from
+$A(T_0)$ pairs, so
+\[
+ \E[1/A(T_0)]\le\frac{\binom{a+h}{h-j}}{f\binom{a+h}{h}\binom hj}
+ =\frac1{f\binom{a+j}{j}} .
+\]
+By Markov's inequality $A=A(T_0)\ge f\binom{a+j}{j}/2=\Omega(\rho n^j)$
+with probability at least $1/2$. Choose $C_j$ so that $A\ge2$ on this
+event.
+
+\paragraph{Why overlapping placements do not help the decoder.}
+Given $T_0$, one of the $A$ completions is uniform and hidden. Every
+other available position carries $u$ and is hidden independently with
+probability $\beta=\Theta(p^{r_-})$. Compare with a sample that keeps
+\emph{every} available position independently with probability
+$\beta$. Let $X$ count the completions inside this sample and put
+$\theta=\beta^j$. Forcing a uniform completion into the sample
+reweights the law of the sample by $X/(A\theta)$, because each
+completion is present with probability $\theta$. For example, a sample
+containing three completions could have arisen by forcing any of them.
+Hence some other completion is also hidden with probability
+\[\begin{gathered}
+ 1-\frac{\Prob(X=1)}{A\theta}
+ \ge1-\frac{1-(1-\theta)^A}{A\theta}\TraceBreak
+ =\frac1A\sum_{i=0}^{A-1}\big(1-(1-\theta)^i\big)
+ =\Omega(\min\{1,A\theta\}).
+\end{gathered}\]
+Here $\Prob(X=0)\ge(1-\theta)^A$ by the Harris inequality, since the
+events of missing each completion are decreasing. For two decreasing
+indicators, condition on the last coordinate and induct on the number
+of coordinates: both conditional means decrease in that coordinate,
+so their covariance is nonnegative. For the last estimate keep only
+the terms with $i\ge A/3$.
+
+On every atom of Lemma~\ref{lem:trace-genie} the allowed assignments are
+equally likely, so a second hidden completion forces conditional error
+at least $1/2$. This proves \eqref{eq:swap}, trivially also for $p=0$.
+With $j=1$ and $\rho\ge\rho_{\min}$ it completes the proof of
+Theorem~\ref{th:threshold}. For pure insertions or deletions $r_-=0$,
+and the second factor equals one when $\rho\ge C_1/n$. For the other
+channels with odd $m$, $np^r\ge\epsilon$ gives
+$np^{r_-}\ge\epsilon/p$, so density $\Omega(p)$ suffices. More
+generally, a list of $\Lambda$ words covers at most half of the
+conditional mass when $A\theta\ge2\Lambda$, because its success
+probability is at most $\E[\min\{X,\Lambda\}]/(A\theta)$.
+
+For insertions (and for deletions, with unspecified constants)
+Theorem~\ref{th:sharp} has the following weaker counterpart.
+
+% Theorem 4.4  |  th:layers  |  two-column p. 12
+\begin{theorem}\label{th:layers}
+Fix $q,m\ge2$ and $j\ge1$. In the independent deletion or uniform
+insertion channel of Theorem~\ref{th:threshold}, let $p=p_n\to0$ and
+$\lambda=np^m$. There are $C^*_j\ge1$ and $c^*_j>0$, depending only on
+$q,m,j$, such that for all sufficiently large $n$, depending on
+$(p_n)$ but not on $\Lambda\ge1$, with $\rho=|\mathcal C|/q^n$,
+\[
+ \rho\ge C^*_j\Lambda/n^j\quad\Longrightarrow\quad
+ \error\ge c^*_j\min\{1,\lambda\}^j
+\]
+for a uniform codeword and every decoder with lists of at most
+$\Lambda$ words.
+\end{theorem}
+\begin{proof}
+Apply the list estimate above with $r=m$ and $r_-=0$. Given a good
+class and exactly $j$ retained rare blocks, with probability at least
+$1/2$ we have $A=\Omega(\rho n^j)$ and $\theta=\Theta(1)$, so
+$A\theta\ge2\Lambda$ when $C^*_j$ is large. Multiply the resulting
+constant failure probability by the probability of the class and the
+cost $\Omega(\min\{1,\lambda\}^j)$ of the rare blocks.
+\end{proof}
+\section{Trading redundancy for higher reliability}\label{sec:transfer}
+
+Suppose two deletion traces both lose a letter in the same short
+interval. Neither piece need be correct. Yet either piece is
+within one deletion of the truth if the boundaries are known.
+A single-deletion code could then repair the whole word. The
+difficulty is that different alignments need not agree on those
+boundaries.
+
+We first treat two separate models. In the deletion model every
+marked slot emits the empty word. In the insertion model it emits
+the original letter and exactly one extra letter, in either order.
+Both use $b=1$. The decoder can infer the model from lengths:
+a shorter trace identifies deletion, a longer one insertion.
+If every length is $n$, all copies must agree and are exact.
+Reject inconsistent inputs or lengths outside $[0,2n]$,
+using a fixed length-$n$ fallback. No trace needs to be scanned
+past letter $2n+1$. A mark with unchanged output may simply be
+erased from the mark set, preserving joint upper bounds.
+Each remaining mark changes length by exactly one, which allows
+us to recover cursor offsets by counting marks. Given any source $x$,
+assume that each specified set of $m(d+1)$ distinct slots is jointly
+marked with probability at most $p^{m(d+1)}$. No separate bounds
+on smaller sets of slots are needed. Independent marks of probability
+at most $p$ suffice. Insertion contents and order may depend on
+the source and on all marks.
+
+% Theorem 5.1  |  th:transfer  |  two-column p. 12
+\begin{theorem}[Reduction to a bounded number of errors]\label{th:transfer}
+Fix $q,m\ge2$ and an integer $d\ge0$. Use pure deletions or pure
+unit insertions with every $m(d+1)$ specified slots jointly marked
+with probability at most $p^{m(d+1)}$ conditional on each source.
+Given the $m$ traces and $n\ge1$,
+a deterministic algorithm uses $O(n)$ time and space to return one
+word. For each $x\in\A^n$, except with probability at most
+\begin{equation}\label{eq:transfer}
+         C^{\rm red}_d\bigl(p^m(n+S_m(x))\bigr)^{d+1},
+\end{equation}
+the word is obtained from $x$ by at most $d$ deletions in the deletion
+model or at most $d$ insertions in the insertion model. Here
+$S_m(x)=\sum_i \ell_i^m$ for the runs of bad full tiles with the
+parameters below. For a uniform word from any code of density at
+least $n^{-A}$ for fixed $A\ge0$, the average failure probability is
+$O((np^m)^{d+1})$. The constants may depend on $q,m,d$ and, in the
+average bound, on $A$.
+\end{theorem}
+
+The resulting word can be passed to any decoder for $d$ worst-case
+errors of the specified kind. This adds linear time and space to the
+cost of that decoder and preserves its list size. The constants grow
+rapidly with $d$.
+
+The decoder can leave the alignment unresolved. It seeks one
+word that works for \emph{every} source passing a local test.
+Common cuts give such a word for each small family of sources
+(Claim~\ref{lem:incoming}). If the whole family had no answer,
+a small family would already fail (Lemma~\ref{lem:trace-helly}).
+A bounded-width graph lets us search for that witness without
+listing the sources (Lemma~\ref{lem:trace-width}).
+
+\subsection{Local certificates for spending one error}
+
+A segment with fewer than $m$ marks has an unchanged copy. More
+generally, with $e$ marks across the copies at least one copy spends
+at most $\lfloor e/m\rfloor$ edits. We therefore charge one unit
+for each disjoint group of $m$ nearby marks. Put
+\[
+ H=m(d+1)-1,\quad D=H,\quad L=2D+1,\quad M=2L,
+\]
+\[
+ K_d=1+\sum_{s=0}^d N_s,\quad
+ W=K_d H+1,\quad B=2W+H+1 .
+\]
+Here $N_0=1$ and $N_s=\sum_{j=1}^s\binom{s+j}{j}N_{s-j}$
+bounds the number of search nodes at length difference $s$.
+Section~\ref{sec:helly} derives this recurrence and
+$K_d=2^{O(d\log(d+1))}$ for $d\ge1$.
+
+These are the one-sided parameters $(H_d,D_d,L_d,M_d,W_d,B_d)$, and
+we suppress their subscripts within this construction. Every use of
+Claim~\ref{lem:foot} is fixed by the emission allowance, the mark
+budget and the group size: $(b,r-1,2H+1)$ for the prefix vote,
+$(1,H_d,K_dH_d+1)$ here, $(b,\widehat H_d,2\widehat H_d+1)$ with
+$\widehat H_d=\lceil m/2\rceil(d+1)-1$ for mixed noise, and
+$(b,m-1,2H+1)$ for the two-interval test of
+Section~\ref{sec:balanced}.
+Zero budgets are treated separately.
+Use the anchors, tiles and greedy window selection of
+Section~\ref{sec:vote} with these parameters. Leave at least one
+unused letter between consecutive selected windows. The selected
+windows form groups of $W$ on the first trace. The role of $K_d$
+will be explained in Section~\ref{sec:helly}.
+
+An \emph{annotation} specifies the marks in every copy and their
+permitted emissions. Order the marked slots by source position,
+breaking ties by copy index. Call $m$ consecutive marks \emph{close}
+if at most $B$ good full tiles lie strictly between the tiles of their
+first and last marks. The \emph{score} is the largest number of
+pairwise disjoint close groups in this ordered list. Two groups can
+use the same source position if they use different slots. An
+annotated source is \emph{acceptable} if its score is at most $d$.
+
+\paragraph{What the score controls.}
+In any disjoint source intervals, each containing at most $B$
+complete good tiles, let $e_i$ count the marked slots in interval $i$.
+For an acceptable annotation,
+\[
+                    \sum_i\lfloor e_i/m\rfloor\le d.
+\]
+Indeed, within each interval take successive groups of $m$ marks
+from the left. All are close and disjoint. In particular each such
+interval contains at most $H$ marks.
+
+This is precisely the premise of Claim~\ref{lem:foot} with $b=1$.
+It holds on every processed prefix of score at most $d$, including
+prefixes that cannot be completed to an accepted word.
+
+\paragraph{Testing the score.}
+Take the first close group to finish, discard all marks through its
+end and repeat. In any nonempty optimal packing we may replace the
+first group by this one without touching a later group. Thus the
+greedy count is the score. At each new mark, only the last $m-1$
+unused marks and the new mark can form a group ending there.
+Keep the most recent $m-1$ unused marks, each with its count of
+intervening good tiles capped at $B+1$. Store the current tile
+prefix and flag entries from that tile. At the last position of
+a tile first process all its marks in copy order, then complete
+the tile. Upon completing a good tile,
+increment the counts only for entries from strictly earlier tiles.
+Then clear the current-tile flags, whether the tile was good or bad.
+Reject when a $(d+1)$st group is found. This is a finite automaton
+for fixed $q,m,d$. Extending a prefix cannot change the closeness
+of a group already read, since the endpoint tiles are excluded.
+
+\paragraph{Probability of rejecting the true annotation.}
+Ignore the consecutiveness requirement when counting possible
+groups. Starting at a slot in tile $j$, look through the $(B+1)$st
+good full tile strictly after $j$, or to the end if there are fewer.
+The last slot of a close group cannot be later. The counting argument
+of Lemma~\ref{lem:trace-moment} with exponent $m$ bounds the number
+of such choices of $m$ slots by $C(n+S_m(x))$. Rejection requires
+$d+1$ disjoint choices. Each uses $m$ slots, so the joint bound on
+$m(d+1)$ distinct slots and a union bound give \eqref{eq:transfer}
+for rejection. Specifically, we can take
+$C^{\rm red}_d=[(mM)^m (B+2)^m 2^m]^{d+1}$ since $g+1\le2n$ for $n\ge1$ in
+Lemma~\ref{lem:trace-moment}. This bound grows as
+$\exp(O_m((d+1)^3))$ and need not be optimal.
+
+Use $r=m\ge2$ and the present grid, including its own probability
+$\delta$ of a good tile. For the uniform source, Lemma~\ref{lem:trace-tail} applied to all
+$\lfloor n/M\rfloor$ full tiles gives
+$\Prob(S_m>C'n)\le\exp(-c n^{1/m})$ for large $n$. Conditioning on
+the code multiplies this tail bound by at most $n^A$. Since
+$S_m\le n^m$, the conditional moment satisfies
+\[\begin{gathered}
+ \E_{\mathcal C}(n+S_m)^{d+1}
+ \le ((1+C')n)^{d+1}\TraceBreak
+       +(n+n^m)^{d+1}n^A\exp(-c n^{1/m})
+ =O(n^{d+1}).
+\end{gathered}\]
+Averaging \eqref{eq:transfer} keeps the factor $p^{m(d+1)}$ even
+when $p$ is arbitrarily small.
+
+\subsection{Every small family admits a common answer}\label{sec:small-family}
+
+Let $\mathcal X$ contain all length-$n$ sources with an acceptable
+annotation producing the given observations. Choose any nonempty
+subfamily of at most $K_d$ sources and one such annotation for each.
+All see the same selected windows on trace one, but they can assign
+different source positions to them.
+
+We isolate the part of the argument that remains valid when only
+prefixes are available. We will need it again for a width bound.
+
+% Claim B  |  lem:incoming  |  two-column p. 13
+\begin{auxlemma}[Incoming spans]\label{lem:incoming}
+Consider $k$ annotated source prefixes, possibly of different lengths.
+For each trace, their emitted strings are prefixes of the same
+observation. Assume the conditions of Claim~\ref{lem:foot} on each
+prefix, with the same parameters and $W>kH$. On any common observed
+prefix of trace one, each complete group has a window genuine in
+all $k$ paths. The resulting cuts agree on every trace. On each
+path the source intervals between successive chosen cuts, starting
+at the origin, each contain at most $H$ marks and $2W+H$ complete
+good tiles.
+\end{auxlemma}
+\begin{proof}
+Select windows on the common observed prefix. Extending that
+prefix cannot change any window already selected. For each path,
+the incoming span of group one runs from the source origin through
+the last footprint of that group. For group $i>1$ start at the
+first footprint of group $i-1$ and stop at the end of the last
+footprint of group $i$. Each span exists already, even if the
+observed prefix ends inside an emission. The slot emitting the
+last observed window letter belongs to the processed source.
+By disjointness and ordering, these spans contain at most $W$
+and $2W$ complete selected footprints, respectively. They need
+no observations after the group, even for the last full group.
+Explicitly, if $[l_j,t_j]$ denotes the footprint of window $j$
+on one path, the intervals are $[1,t_W]$ and
+$[l_{(i-2)W+1},t_{iW}]$ for $i\ge2$. Although the endpoints
+depend on the path, the window indices do not. A later window in
+the processed path starts strictly after $t_{iW}$ in source
+coordinates and cannot add to the count.
+
+Claim~\ref{lem:foot} bounds the marks and good tiles in each
+span. At most $kH$ windows of a group are damaged on any of the
+paths combined. Choose a remaining window. Its end is a source
+boundary on every path. Induct from the common initial cut.
+If the preceding trace cuts are $a_1,\ldots,a_m$ and the new
+first cut is $c_1$, then on trace $j$ each path supplies a match
+ending at $c_j$ with
+\[
+             |(c_j-a_j)-(c_1-a_1)|\le bH=D.
+\]
+Indeed the intervening source interval lies in the incoming span,
+and all length changes together cost at most $bH$. These matches
+are in prefixes of one and the same observation. Two distinct
+ends would be at distance at most $2D$, contradicting the anchor
+condition. With no full group only the common origin is used.
+\end{proof}
+
+Apply Claim~\ref{lem:incoming} with $k\le K_d$ to the complete
+annotations. Append the known ends of the traces. For the last
+interval, the span from the first footprint of the last full group
+to the source end contains fewer than $2W$ footprints, including
+the ignored windows. With no full group the whole source contains
+fewer than $W$. Claim~\ref{lem:foot} thus covers this last interval too.
+
+\begin{figure*}[!ht]
+\centering
+\begin{tikzpicture}[x=1.04cm,y=.72cm,font=\small]
+\foreach \x in {0,3.7,7.4,11.1}
+ {\draw[ink!60,dashed] (\x,-.55)--(\x,2.55);}
+\foreach \y/\lab in {2/1,1/2,0/3}
+ {\node[anchor=east] at (-.1,\y) {copy \lab};}
+\foreach \x/\y/\txt/\col in {
+ 0/2/010/sea,0/1/00/ink,0/0/010/ink,
+ 3.7/2/11/ink,3.7/1/101/sea,3.7/0/011/ink,
+ 7.4/2/10/ink,7.4/1/10/ink,7.4/0/100/sea}{
+ \node[draw=\col,fill=\col!6,minimum width=2.6cm,minimum height=.53cm,
+       text=\col,font=\ttfamily] at (\x+1.85,\y) {\txt};
+}
+\node[sea] at (1.85,-.98) {$010$};
+\node[sea] at (5.55,-.98) {$101$};
+\node[sea] at (9.25,-.98) {$100$};
+\end{tikzpicture}
+\caption{With common cuts, take a longest segment in each column.
+For source $010\,|\,1011\,|\,100$, the columns lose one, four and
+two letters across the three traces. The sum
+$\lfloor1/3\rfloor+\lfloor4/3\rfloor+\lfloor2/3\rfloor=1$
+allows one deletion. Either length-three middle segment works.
+The example illustrates the accounting and omits the anchor regions.}
+\label{fig:trace-longest}
+\end{figure*}
+
+Between consecutive common cuts take a longest observed segment
+for deletions or a shortest for insertions, breaking ties by trace
+index. Fix any annotation in the family. In interval $i$ let
+$e_{ij}$ count its marks on trace $j$, and set $e_i=\sum_j e_{ij}$.
+The lengths in this interval are its source length minus $e_{ij}$
+or plus $e_{ij}$, respectively. The chosen segment therefore costs
+$\min_j e_{ij}\le\lfloor e_i/m\rfloor$ edits. The intervals are
+disjoint, each inside a span with at most $B$ complete good tiles.
+The total cost is at most $d$ by the score bound. Concatenation
+gives the entire subfamily a common subsequence of length at least
+$n-d$ or a common supersequence of length at most $n+d$. The
+decoder will not need to identify the cuts.
+\subsection{A small witness to failure}\label{sec:helly}
+
+Suppose a candidate answer misses some member of $\mathcal X$.
+That one member restricts all the repairs worth trying. After at
+most $d$ rounds of repairs the length budget is exhausted. This
+explains why it suffices to consider small subfamilies.
+
+% Lemma 5.2  |  lem:trace-helly  |  two-column p. 14
+\begin{lemma}\label{lem:trace-helly}
+Let $\mathcal X$ be a nonempty family of length-$n$ words. If it
+has no common subsequence of length at least $n-d$, some subfamily
+of at most $K_d$ members has the same failure. The analogous claim
+holds for a common supersequence of length at most $n+d$. Given
+$\mathcal X$ as the language of a layered acyclic automaton with
+one letter per edge and $O(n)$ vertices and edges, one can find a
+common word or such a failure certificate in $O_{q,d}(n)$ time and
+space.
+\end{lemma}
+\begin{proof}
+Write $u\preceq v$ when $u$ is a subsequence of $v$. Start with any
+word $z$ of the family.
+
+\paragraph{Subsequences.}
+At a node $z$ we seek an answer $y\preceq z$ of length at least
+$n-d$. If $z\preceq x$ for every $x\in\mathcal X$, return $z$.
+Otherwise take a witness $x\in\mathcal X$ with $z\npreceq x$.
+Every remaining answer in this branch is a subsequence of both
+$z$ and $x$. We construct a list of common subsequences $w$ such
+that each possible $y$ is a subsequence of some listed $w$.
+
+Compare $z$ and $x$ from the left. At equal heads append that
+letter to $w$ and advance both words. A desired subsequence starting
+with this letter can match it at both heads. Any other desired
+subsequence can ignore both heads and skip the appended letter in
+$w$. At different heads branch on which head to skip. At least one
+must be skipped in any pair of embeddings of the desired subsequence.
+Count every remaining letter after one word is exhausted as a skip.
+A completed comparison uses $|z|+|x|-2|w|$ skips, at most $2d$
+when $|w|\ge n-d$. Prune after $2d$ skips if another is needed,
+and retain just the outputs with $|w|\ge n-d$. These rules preserve
+the stated coverage. Each retained $w$ is strictly shorter than $z$
+because $z\npreceq x$. Recurse on these words.
+
+\paragraph{Supersequences.}
+Now seek $z\preceq y$ with $|y|\le n+d$. Return $z$ if it contains
+every family member. Otherwise take $x\in\mathcal X$ with
+$x\npreceq z$. Merge $z,x$ by taking equal heads together and
+branching on which head to take when they differ. Append the
+remainder when a word is exhausted. Every feasible $y$ contains
+one such merge $w$. Indeed, scan $y$ and advance each word whenever
+its current head matches the scanned letter. Both greedy embeddings
+finish, and the letters that advance at least one word form the
+required merge. A feasible merge uses
+$2|w|-|z|-|x|\le2d$ letters taken from only one word, because
+$|z|\ge n$ and $|x|=n$. Prune upon exceeding this budget or length
+$n+d$. Each retained $w$ is strictly longer than $z$.
+
+\paragraph{Size of the search.}
+A comparison has at most $2d$ binary choices and costs $O_d(n)$.
+Charging $4^d$ children at each of $d$ levels would give a bound
+of order $4^{d^2}$. Large branches, however, spend more of the
+length budget. Suppose $||z|-n|=s-j$ and a child reaches
+$||w|-n|=s\le d$, so $j\ge1$. In the subsequence case we skip
+$j$ letters of $z$ and $s$ of $x$. In the supersequence case
+$s$ letters come from $z$ alone and $j$ from $x$ alone.
+Record the sides of these moves, including the forced remainder.
+The record determines the entire comparison since equal heads
+are always paired. There are at most $\binom{s+j}{j}$ records.
+This proves the recurrence for $N_s$. Along any composition of
+$s$, the product of the bounds is at most $(2d)^s$.
+There are $2^{s-1}$ compositions for $s\ge1$.
+
+If all branches fail, keep the root word and one witness per
+failed node. These at most $K_d$ words support the same failed
+search. At $d=0$ the root either succeeds or has a witness and
+no admissible child, giving $K_0=2$.
+
+\paragraph{Finding witnesses in a graph.}
+A first accepting path supplies the root. To test $z\preceq x$ on
+all accepting paths $x$, follow each path greedily against $z$.
+For edge letter $a$ the matched prefix length $k$ increases by one
+if $k<|z|$ and $z_{k+1}=a$, and stays unchanged otherwise. This
+update is nondecreasing in $k$. Thus storing just the minimum progress
+over paths to each reachable vertex gives the exact minimum at
+acceptance. A value below $|z|$ supplies a witness.
+
+To test $x\preceq z$, greedily embed each path into $z$. From
+position $k$ advance to the first occurrence of $a$ strictly after
+$k$, using an absorbing value $\infty$ for failure. This map too is
+nondecreasing, so keep the maximum at each reachable vertex. A
+maximum of $\infty$ at acceptance supplies a witness. A table of
+next occurrences in $z$ takes $O(q|z|+q)$ time to build. In both
+tests skip unreachable vertices and store predecessor edges
+to recover a witness. Initialize unreachable minima to $+\infty$
+and maxima to $-1$, distinct from an embedding failure. Take
+the extremum over all reachable accepting vertices. Depth-first
+search can keep all child strings in $O_d(n)$ space since there
+are at most $d$ active branching levels and $4^d$ children per level. Each
+test takes linear time and space and the number of tests is bounded
+in terms of $d$.
+\end{proof}
+
+\paragraph{Computed Helly numbers.}
+Let $h_d$ be the least $K$ for which the first assertion of
+Lemma~\ref{lem:trace-helly} holds for all $n$ and $q$, so $h_0=2$,
+$h_1\le4$ and $h_2\le16$. Equivalently, $h_d$ is the largest size of a
+family that fails while all proper subfamilies succeed. An exhaustive
+search found such families of size three but none of size four for
+$d=1$, over binary words with $n\le8$ and ternary words with $n\le6$,
+and likewise for supersequences over binary words with $n\le7$. For
+$d=2$ it found the binary family $0010010$, $0100100$, $0101001$,
+$1001001$, $1001010$, $1010101$. Thus $h_1\ge3$ and $h_2\ge6$; we
+conjecture $h_1=3$. For Hamming balls of radius $t<n$ the Helly number
+is $2^{t+1}$~\cite{AJS}.
+
+\subsection{Why the alignment automaton stays narrow}\label{sec:narrow}
+
+At depth $i$ store the number of letters consumed in each trace
+(the $m$ \emph{cursors}) and the state of the score test after $i$
+source letters. For each next source letter and each allowed
+annotation of its $m$ slots, check its emissions at the cursors,
+advance past matching emissions and discard score violations.
+Start with zero cursors and accept at depth $n$ only if every trace
+is exhausted. Store only reachable states. Edges carry source
+letters. Parallel edges and multiple paths spelling the same word
+do not affect the witness tests. This automaton accepts exactly
+$\mathcal X$.
+
+Two paths at the same source depth may each have spent many
+edits. Why are their cursors still close? Up to their last common
+cut, both paths account for the same observed pieces. Only the
+edits needed to turn each source into a common answer, and the
+marks in the unfinished tails, can separate their cursors. We
+bound the tails first.
+
+% Claim C  |  lem:step  |  two-column p. 15
+\begin{auxlemma}[One more source letter]\label{lem:step}
+Take $b\ge1$, $H\ge1$, $W>2H$ and the parameters of
+Claim~\ref{lem:foot}. Consider two paths through $i\ge1$ source
+letters satisfying \eqref{eq:trace-local} on their prefixes and
+reading the same observations up to their respective cursors.
+Suppose their first-trace cursors at depth $i-1$ differ by at
+most $2bH$. At depth $i$ select common cuts by
+Claim~\ref{lem:incoming} on the shorter first-trace prefix,
+using only full groups. On each path the source suffix after
+the last cut has at most $H$ marks and at most $2W+H$ complete
+good tiles. If there is no full group, take the origin as the cut.
+\end{auxlemma}
+\begin{proof}
+Write $j\le j'$ for the current first-trace cursors. A single
+emission has length at most $b+1$, so
+\[
+              j'-j\le 2bH+b+1=L+b .
+\]
+The selected windows ending by $j$ are the same on both paths
+because selection is greedy. Beyond the last common cut at $C_1$,
+at most $W-1$ windows remain in its group and at most $W-1$ more
+lie in the unfinished group. Without a full group only the second
+term is needed. The extra interval $(j,j']$ contains at most one
+further window end, since consecutive ends are at least $L+b$
+apart.
+
+For example, take $b=H=1$, so $L=3$. If $j=11$ and $j'=15$,
+possible window ends in the extra interval are $12,13,14,15$.
+Even the two extreme choices are only three apart, so at most
+one can be selected.
+
+A footprint wholly inside either source suffix must end strictly
+after $C_1$ on trace one. Thus each suffix contains at most
+$2W-1$ footprints. Apply Claim~\ref{lem:foot} to each path at
+its own source boundary $i$. We never truncate the longer path
+at $j$, which could fall inside one of its emissions.
+\end{proof}
+
+
+% Lemma 5.3  |  lem:trace-width  |  two-column p. 15
+\begin{lemma}\label{lem:trace-width}
+At each depth the number of reachable states is bounded in terms
+of $q,m,d$ alone, even when no path accepts. Each cursor coordinate
+has diameter at most $H$, and this bound is sharp.
+\end{lemma}
+\begin{proof}
+We induct on the depth $i$, starting with the single zero tuple.
+At depth $i>0$ compare any two paths. Their predecessors satisfy
+the claimed bound, hence the hypothesis of Claim~\ref{lem:step}.
+Here $W=K_dH+1>2H$ and acceptable prefixes satisfy
+\eqref{eq:trace-local} by the score bound. The claim supplies
+common cuts and controls both remaining tails, even on paths
+that will never reach an accepting state.
+
+Let $C_\ell$ be the last common cut on trace $\ell$.
+Up to that cut concatenate the longest segments for deletions or
+the shortest for insertions as in Section~\ref{sec:small-family},
+obtaining a word of length $R$. Without a full group take
+$C_\ell=R=0$. On each path let $\kappa_*$
+count the edits from its source prefix to this common word.
+Writing $\sigma=-1$ for deletions and $\sigma=1$ for insertions,
+the source depth of the cut is $R-\sigma\kappa_*$. Thus a path
+can have a different source depth at a common cut, but every unit
+of that difference has already cost it an edit.
+
+On either path let $e_\ell$ count tail marks on trace $\ell$ and
+$e=\sum_\ell e_\ell$. Apply the score bound to the intervals
+through the last cut together with this tail. It gives
+$\kappa_*+\lfloor e/m\rfloor\le d$, hence $m\kappa_*+e\le H$. The cursor on
+trace $\ell$ at depth $i$ is
+\[
+             C_\ell+i-R+\sigma(\kappa_*+e_\ell).
+\]
+The offsets $\kappa_*+e_\ell$ are nonnegative with sum $m\kappa_*+e\le H$.
+The reference cuts $C_\ell$ and length $R$ may depend on the
+pair of paths. They cancel when comparing this pair at depth $i$.
+This closes the induction. Even the sum of the positive coordinate differences is at most
+$H$ in either order. Each coordinate assumes at most $H+1$ integer
+values. The number of cursor tuples is at most $(H+1)^m$ and also
+at most $2^m\binom{2H+m}{m}$, by counting absolute deviations of
+total at most $2H$ from a fixed tuple and choosing signs. Each tuple
+admits only a constant number of score states.
+
+\paragraph{Sharpness.}
+Use an all-zero source with $n=2H$. Mark the first $H$ slots of
+trace one on one path and its last $H$ on the other, leaving all
+other slots unmarked. Delete the marked letters or insert zeros.
+The observations agree and the scores are at most
+$\lfloor H/m\rfloor=d$, while the first cursors differ by $H$ at
+depth $H$.
+
+\end{proof}
+
+The reduction thus runs as follows: infer the model and check lengths,
+build the layered automaton of acceptable annotations, take any
+accepted word as the root, and run the search of
+Lemma~\ref{lem:trace-helly}, testing each candidate against all paths
+by one graph scan. A fixed fallback word is returned only if no path
+accepts; otherwise the search cannot fail, by
+Lemma~\ref{lem:trace-helly}.
+
+\paragraph{How large can a layer be?}
+The depth fixes the position within a tile, and only the last $L-1$
+letters of an unfinished tile enter the anchor test. By
+Lemma~\ref{lem:trace-width}, distinct cursor values at one depth have
+distinct residues modulo $H+1$. A direct table indexed by these
+residues, the partial tile, the score and the $m-1$ mark registers
+therefore has at most
+\[
+ V=(H+1)^m(d+1)q^{L-1}(2B+5)^{m-1}
+\]
+entries, each tried with at most $E_*=q(1+2q)^m$ transitions, and
+the whole reduction takes
+$O\big(n(m+M+q+d)^3[V E_*+K_d(V E_*+4^d)]\big)$ time and space. For
+$q=4$, $m=2$, $d=1$ this allows $8{,}519{,}680$ entries per layer and
+over $2.7$ billion transition trials; for $m=2$, $(K_d,W,B)$ grows from
+$(4,13,30)$ at $d=1$ to $(16,81,168)$ at $d=2$. These are upper bounds
+for the specified algorithm, not lower bounds on necessary work.
+
+If there is no accepting path, declare failure
+and output a fixed word of length $n$. Otherwise
+Lemma~\ref{lem:trace-helly} and the small-family property give a
+common answer in linear time and space. Whenever the true annotation
+is acceptable, $x\in\mathcal X$ and this answer meets the required
+edit bound. This proves Theorem~\ref{th:transfer}.
+\subsection{Reliability equals deletion correction}\label{sec:equiv}
+
+Theorem~\ref{th:transfer} turns $m$ traces into one word with at most
+$d$ deletions, while Lemma~\ref{lem:degrade} shows that no decoder can
+do better than a decoder for one deletion channel at rate $p^m$. The
+two statements meet exactly when the guarantee is required at every
+noise rate.
+
+% Theorem 5.4  |  th:equiv  |  two-column p. 16
+\begin{theorem}\label{th:equiv}
+Fix $q,m\ge2$ and $d\ge0$, and let $\mathcal C\subseteq\A^n$. Error
+is averaged over a uniform codeword unless stated otherwise, and $S_m$
+uses the parameters of Theorem~\ref{th:transfer} for this $d$.
+\begin{enumerate}
+\item If for some decoders returning a single word, possibly depending
+on $p$, the error over $\mathsf D_m(p)$ is
+$o(p^{md})$ as $p\to0$ with $n$ fixed, then $\mathcal C$ corrects $d$
+deletions. This holds in particular if the average error is at most
+$K(np^m)^{d+1}$ for all $p$, with $K$ independent of $p$.
+\item Conversely, fix $A\ge0$. There are $K$ and $n_0$, depending on
+$q,m,d,A$, such that every code with $n\ge n_0$, $|\mathcal C|\ge
+q^nn^{-A}$ and the property of correcting $d$ deletions has average
+error at most $K(np^m)^{d+1}$ for every $p\in[0,1]$. If instead
+$S_m(x)\le K'n$ on every codeword, with no density assumption, the
+bound holds for every codeword, with $K$ depending on $K'$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For part~1, suppose that distinct codewords $x,x'$ have a common
+subsequence $y$ of length $n-d$. Each yields $m$ copies of $y$ with
+probability at least $p^{md}(1-p)^{mn}$. On this common output the
+two error probabilities of any decoder sum to at least
+$p^{md}(1-p)^{mn}$, so the average error is at least
+$p^{md}(1-p)^{mn}/|\mathcal C|$, which is not $o(p^{md})$.
+For part~2, apply Theorem~\ref{th:transfer}. Outside its failure event
+the output is a subsequence of $x$ of length at least $n-d$, and a code
+correcting $d$ deletions decodes every such subsequence uniquely. The
+per-codeword bound is \eqref{eq:transfer} with $S_m\le K'n$.
+\end{proof}
+
+Let $r_d(n)$ be the least redundancy of a $q$-ary code of length $n$
+correcting $d$ deletions. Optimal codes have density $\Omega(n^{-2d})$
+by the greedy bound, so with unique decoding the least redundancy
+permitting average error at most $K(np^m)^{d+1}$ for all $p$, for any
+fixed $K\ge K_0(q,m,d)$ and large $n$, is exactly $r_d(n)$: for
+deletions, the redundancy needed for order $\lambda^{d+1}$ is the
+classical open problem for deletion codes. The same holds for one
+deletion channel at rate $p^m$, by the same proof with $m=1$. The counting
+bound~\cite{lev66} gives $r_d(n)\ge d\log_q n-O(1)$, and En
+Gad~\cite[Theorem~1.1]{EG} gives $r_d(n)\le(2d-1)\log_q
+n+O_{q,d}(\log\log n)$ for $d\ge2$.
+
+For every codeword, remove the words with $S_m>K'n$ from a code of
+density at least $n^{-A}$. By Lemma~\ref{lem:trace-tail} this discards
+a fraction at most $n^A\exp(-cn^{1/m})$ and costs $o(1)$ symbols, but
+need not preserve fast indexing. For $d=1$ and $q=2$, the best of the
+$n+1$ Varshamov--Tenengolts classes~\cite{VT,lev66} keeps at least
+$(1-o(1))2^n/(n+1)$ words, so by Theorem~\ref{th:sharp} the optimal
+redundancy for worst-message error $O(\lambda^2)$ at every rate is
+$\log_2n\pm o(1)$. For $q\ge3$, the best classes of Tenengolts' codes~\cite{Ten}
+and of the differential codes below have density at least $1/(qn)$,
+against the bound $1/((q-1)n)$.
+
+\subsection{One missing letter and an efficient encoder}\label{sec:trace-vt}
+
+% Corollary 5.5  |  cor:trace-vt  |  two-column p. 17
+\begin{corollary}\label{cor:trace-vt}
+For fixed $m,q\ge2$ and all sufficiently large $n$, a single code
+of redundancy $\lfloor\log_q n\rfloor+2$ admits deterministic
+linear-time encoding and decoding with worst-message error at most
+$C\min\{1,(np^m)^2\}$ in either model of Theorem~\ref{th:transfer}
+with $d=1$ and known $n$. The same code and length test work for both. For the corresponding independent
+channels with $p\to0$, the order of the average error is optimal
+among uniquely decoded codes of redundancy $\log_q n+O(1)$.
+\end{corollary}
+\begin{proof}
+We combine two requirements. The transfer step needs short enough
+runs of bad tiles on every codeword. The final correction needs a
+single-error check. The key is that the tile test can be performed
+on the same differences used by that check.
+
+\paragraph{The differential check.}
+Use the differential Varshamov--Tenengolts (VT) construction of
+Nguyen, Cai and Siegel~\cite{NCS}. Write $[v]_k$ for the representative
+of $v$ modulo $k$ in $\{0,\ldots,k-1\}$. For a word $x$ of any
+length $N$ set $x_{N+1}=0$ and define
+\[
+           z_i=[x_i-x_{i+1}]_q,\qquad
+           \Phi(x)=\sum_{i=1}^N i z_i .
+\]
+For our length-$n$ words require $\Phi(x)\equiv0\pmod{qn}$.
+This is Construction~3 of \cite{NCS} with syndrome zero.
+For completeness we prove the correction rules, including both
+end positions.
+
+\paragraph{A missing letter.}
+Let $y$ have length $n-1$, append the sentinel $y_n=0$, and write
+$w_j=[y_j-y_{j+1}]_q$ for $1\le j<n$. Insert $\alpha_*$ immediately
+before $y_i$, where $i=n$ means appending $\alpha_*$. Denote the resulting
+word by $x^{(i)}$. Put
+\[\begin{gathered}
+ \zeta_i=[\alpha_*-y_i]_q,\qquad F^{\rm VT}_i=\zeta_i+\sum_{j=i}^{n-1}w_j,\TraceBreak
+ \chi_1=0,\qquad \chi_i=\mathbf 1_{\{\zeta_i>w_{i-1}\}}\quad(i>1).
+\end{gathered}\]
+For $i>1$ the old difference $w_{i-1}$ splits into
+$w_{i-1}-\zeta_i+q\chi_i$ and $\zeta_i$. All differences from $w_i$ onward
+move one position to the right. Hence, also for $i=1$,
+\[
+       \Delta_i=\Phi(x^{(i)})-\Phi(y)=F^{\rm VT}_i+q(i-1)\chi_i .
+\]
+The integer $\Delta_i$ lies between zero and
+$(n-i+1)(q-1)+q(i-1)=qn-(n-i+1)<qn$. Also
+$\Delta_i\equiv \alpha_*\pmod q$ by telescoping. A valid parent must
+therefore have $\Delta_i=\Delta_{\rm req}=[-\Phi(y)]_{qn}$ and $\alpha_*=[\Delta_{\rm req}]_q$.
+
+To see why this determines the parent, slide $\alpha_*$ one step to the
+right. For $1\le i<n$ put
+$u_i=\mathbf 1_{\{\zeta_i+w_i\ge q\}}$ and $U_i=\sum_{k=1}^i u_k$.
+Then $\zeta_{i+1}=\zeta_i+w_i-qu_i$ and $F^{\rm VT}_{i+1}=F^{\rm VT}_1-qU_i$. If $\zeta_i=0$,
+then $\chi_i=u_i=0$ and $\zeta_{i+1}=w_i$, so
+$\chi_{i+1}=0$ and $\Delta_{i+1}=\Delta_i$. The word stays
+the same. Otherwise
+$\chi_{i+1}=1-u_i$ and
+\[
+ \Delta_{i+1}=
+ \begin{cases}
+   F^{\rm VT}_1-qU_i, & u_i=1,\\
+   F^{\rm VT}_1+q(i-U_i), & u_i=0 .
+ \end{cases}
+\]
+Put $U_0=0$. For $u_i=1$, $U_i=U_{i-1}+1$ gives a new minimum
+below $F^{\rm VT}_1$. For $u_i=0$ at a change,
+$i-U_i=(i-1)-U_{i-1}+1$ gives a new maximum above it. Equal-letter steps
+contribute to $i-U_i$ but leave the word unchanged. Starting from
+$\Delta_1=F^{\rm VT}_1$, each change of word therefore creates an
+increment never seen before. Equal increments occur only within
+one consecutive set of placements separated by equal-letter steps.
+
+For example, take $q=2$, $n=4$ and $y=001$. Here $\Phi(y)=5$ and
+$\Delta_{\rm req}=3$, so insert a $1$. The increments are $3,5,1,1$. The last
+two placements both spell $0011$, and the valid parent is $1001$.
+A suffix-sum scan tests all placements in linear time.
+
+\paragraph{One extra letter.}
+For a length-$(n+1)$ word $y$ use $y_{n+2}=0$ and differences $w_j$
+through $j=n+1$. Removing letter $i$ yields a word $y^{\setminus i}$
+with
+\[\begin{gathered}
+ \Phi(y^{\setminus i})
+   =\Phi(y)-\sum_{j=i}^{n+1} w_j-q(i-1)\psi_i,\TraceBreak
+ \psi_1=0,\quad \psi_i=\mathbf 1_{\{w_{i-1}+w_i\ge q\}}\ (i>1).
+\end{gathered}\]
+This follows by merging the adjacent differences and shifting the
+suffix left. Test every removal modulo $qn$ with one suffix-sum
+scan. Two distinct valid parents would arise from different removal
+positions. Deleting both positions from $y$ would give a common
+length-$(n-1)$ subsequence of the two parents, contradicting the
+missing-letter rule. In either scan construct only the first valid
+word and report failure if there is none. At length $n$ simply test
+the check. Reject any other length.
+
+\paragraph{Setting the check digits.}
+Write $a=\lceil\log_q n\rceil$. Reserve the $a+1$ coordinates
+$1,q,\ldots,q^{a-1},n$. Let $R\in[0,qn)$ cancel the weighted sum
+of the remaining digits modulo $qn$. Put $\lfloor R/n\rfloor$ at
+$n$ and the digits of $R\bmod n$ at the powers of $q$, least
+significant first. Recover $x$ by suffix sums modulo $q$.
+
+\paragraph{Saving a symbol when $n<q^a$.}
+The powers can also represent $n$ itself. To use this spare
+representation for \emph{every} payload, reserve $c=2a$ more
+coordinates in pairs $(u_i,v_i)$ with $u_i+v_i\equiv q^i\bmod n$
+for $0\le i<a$. Choose greedily among $1,\ldots,n-1$. Used
+coordinates forbid $O(a)$ choices and equality forbids at most
+two, so scanning the first $O(a)$ choices suffices.
+
+For each fixed assignment outside these $3a+1$ positions we can
+now encode $D_*+1$ indices, $D_*=q^c$. For the first $D_*$, fill the
+pairs with the $c$ base-$q$ digits of the index and use the ordinary rule.
+For the extra index let $R'$ cancel the outside sum. Put each
+digit of $R'\bmod n$ in \emph{both} positions of its pair.
+The remaining deficit is divisible by $n$. Write $n$ at the powers
+and use the final digit to settle the deficit modulo $qn$.
+Reading the powers distinguishes the extra index since the
+ordinary value is below $n$.
+
+\paragraph{Controlling the bad runs.}
+Use the $d=1$ grid of Theorem~\ref{th:transfer} and
+\eqref{eq:block-size} with $r=m,c_0=3$. Omit blocks meeting
+reserved coordinates and the final fragment. Other digits in these
+blocks remain free. On each retained block require $S_m\le C_0s$.
+The first $M-1$ differences in a tile determine it up to a common
+shift, preserving all period tests. Given the next letter the $M$
+differences correspond bijectively to the tile letters.
+Thus the same tables apply on differences, independently of all
+reserved digits, with uniform weights on free digits. The retained
+fraction on the $N$ outside digits is at least $1-n^{-4}$.
+
+If $n=q^a$, use only the ordinary rule and shape $N-1$ input
+digits into $N=n-a-1$ digits as in Section~\ref{sec:trace-linear}.
+Otherwise $N=n-a-1-c$. To encode $N+c$ digits, divide the first
+$2c+1$ digits as an integer by $D_*+1$. The remainder selects the
+index above. The quotient is below $qD_*-1$, since
+$(qD_*-1)(D_*+1)\ge qD_*^2$. Encode this quotient and the remaining
+$N-c-1$ digits by Lemma~\ref{lem:trace-linear} with $R_0=qD_*-1$
+and $T$ the first power of two at least $16q(n+1)qD_*$.
+Indeed $(1-1/(qD_*))e^{1/(8qD_*)}<1-1/(4qD_*)<1-n^{-4}$
+eventually since $D_*<q^2n^2$. Invert by recombining the quotient
+and index, checking range and reencoding. Thus the redundancy
+is $a+2$ for $n=q^a$ and $a+1$ otherwise.
+
+There are $J=O(as)$ omitted full tiles. Each retained block
+contains a good tile since $s^m>C_0s$ for large $n$. Thus each
+global bad run meets at most two retained blocks. Split its length
+into those two contributions and the omitted tiles it uses. By
+convexity,
+\[
+ S_m(x)\le 3^{m-1}
+ \left(\sum_{\text{retained blocks}} S_m(\text{block})+J^m\right)
+ =O(n),
+\]
+since $J^m$ is polylogarithmic for fixed $m$.
+
+Apply Theorem~\ref{th:transfer} with $d=1$ and then the correction
+and inversion rules above. The uniform bound on $S_m(x)$ gives the
+claimed worst-message probability. All scans take linear time and
+space. For the average lower bound, a code of redundancy
+$\log_q n+O(1)$ has density $\Omega(1/n)$, eventually exceeding
+$C_2/n^2$. Apply Theorem~\ref{th:sharp} or, for insertions,
+Theorem~\ref{th:layers} with $j=2$ and $\Lambda=1$.
+\end{proof}
+\subsection{What survives for mixed errors?}\label{sec:transfer-mixed}
+
+A longest segment can contain insertions, and a shortest one can
+lack source letters. We can still bound the distance between any
+two acceptable sources. Let $\mathsf{dist}_b$ be the shortest-path distance
+on all finite words when one operation replaces a contiguous
+substring of length at most $b+1$ by another of length at most
+$b+1$. Either substring may be empty. Each marked emission and its
+inverse cost at most one operation.
+
+% Proposition 5.6  |  prop:transfer-mixed  |  two-column p. 18
+\begin{proposition}\label{prop:transfer-mixed}
+Fix $q,m,b$, an integer $d\ge0$ and $A\ge0$. Let
+$r=\lceil m/2\rceil$. Suppose a code in $\A^n$ has density at least
+$n^{-A}$, admits a polynomial-time membership test, and has
+pairwise disjoint radius-$d$ balls for $\mathsf{dist}_b$, including received
+words of all lengths. Under the mixed model with the joint mark
+bound of order $r(d+1)$, there is a polynomial-time decoder with
+average failure probability $O((np^r)^{d+1})$ for the uniform
+codeword. The same bound holds on each codeword with $S_r=O(n)$
+for the parameters below. If each permitted emission can be obtained
+from its source letter by at most one ordinary Levenshtein edit,
+one may instead use Levenshtein distance, including substitutions.
+\end{proposition}
+
+To see why membership suffices, compare two explanations of
+the same traces between common cuts. Every trace gives an edit
+path between the two candidate pieces. The cheapest path in each
+interval, summed over the intervals, costs at most $2d$. Starting
+from any acceptable explanation, we can therefore enumerate all
+possible codewords in a polynomial-size neighborhood. Appendix~A
+proves the distance bound, including the case of odd $m$.
+\subsection{Constructive guarantees beyond one edit}\label{sec:index}
+
+A deletion code need not be easy to index after we discard its
+worst words. There are two ways around this problem. We can first
+shape a prefix if the check symbols come at the end. Alternatively,
+we can budget for both bad runs and edit collisions while assigning
+message indices. This second approach lets one code serve both noise models.
+
+\paragraph{What can a suffix spoil?}
+Suppose a systematic encoder leaves its $k$ input letters intact
+and appends $a=n-k=O(\log n)$ check letters. Assume it corrects
+$d$ deletions anywhere in the resulting word. Shape the $k$ letters
+using Section~\ref{sec:trace-linear} with the tiles of
+Theorem~\ref{th:transfer}, exponent $m$ and one redundant letter.
+This works for those tiles since the argument only needs a fixed
+positive probability of a good tile. The prefix already satisfies
+$S_m=O(k)$. At most $J=\lceil a/M\rceil+1$ more full tiles can
+appear, including one straddling the boundary. If the prefix ends
+in a bad run of length $u$, all the changed contributions together
+are at most
+\[
+             (u+J)^m\le 2^{m-1}(u^m+J^m)=O(n).
+\]
+Indeed, merging all these pieces can only increase their power sum.
+The same proof permits any suffix of polylogarithmic length.
+Theorem~\ref{th:transfer} thus gives worst-message error
+$O((np^m)^{d+1})$ at redundancy $a+1$, adding only linear work to
+the systematic algorithms. This applies also to a prefix-preserving
+map that encodes some additional information in the suffix, by
+shaping only the preserved input prefix. In particular,
+Construction~3.1 and Lemma~11 of Xie and Chen~\cite{XC} have a
+preserved prefix and an $O_d(\log n)$ suffix (for fixed $q$).
+Their message consists of a prefix and an auxiliary index. We
+shape only the prefix, retaining every index. This adds one symbol
+to their $2d\log_q n+O_{q,d}(\log\log n)$ redundancy. Their
+decoder already handles insertions as well as deletions in
+$\widetilde O_{q,d}(n^{7d+2})$ time \cite[Theorem~1 and Lemma~12]{XC}.
+Only the added shaping and the reduction are linear. We next
+obtain a constant remainder and handle bounded substring edits
+on the same code.
+
+% Theorem 5.7  |  th:index  |  two-column p. 18
+\begin{theorem}[Indexing with two tile constraints]\label{th:index}
+Fix $q,m\ge2$, $b\ge1$ and $d\ge2$. For all sufficiently large $n$
+there is a single length-$n$ code of redundancy at most
+$2d\log_q n+O_{q,m,b,d}(1)$ with deterministic polynomial-time
+construction, encoding and decoding. Given the channel class and
+$n$, its worst-message error is
+\begin{itemize}
+\item $O((np^m)^{d+1})$ under the one-sided unit model and
+joint mark bound of Theorem~\ref{th:transfer}, and
+\item $O((np^{\lceil m/2\rceil})^{d+1})$ under the mixed model and
+joint mark bound of Proposition~\ref{prop:transfer-mixed}.
+\end{itemize}
+No precomputed advice or noise rate is required.
+\end{theorem}
+
+
+The main obstacle is indexing after expurgation. We can count
+prefix completions passing both tile tests, but a collision may
+have many witnesses. Appendix~B subtracts one unit per witness.
+This can produce a negative count. Additivity across children
+still leaves enough positive ranks to encode every message.
+
+For $d=2$ this gives $4\log_q n+O(1)$ symbols for worst-message
+error $O((np^m)^3)$ in the one-sided problem. The leading
+coefficient is four, compared with three in the existence bound
+above and two in the converse. We do not obtain the optimal
+coefficient or linear time here.
+\section{Mixed noise and the price of ambiguity}\label{sec:balanced}
+
+Suppose four traces show $001,001,01,01$ between two common cuts.
+The source piece could be $01$ with two insertions or $001$ with
+two deletions. These explanations differ in length by one. If the
+rest of the source is determined, knowing $n$ breaks the tie. To
+hide the difference one needs a second ambiguity, for example the
+same observations elsewhere with the roles of the two pieces reversed.
+
+\subsection{What does one checksum buy?}
+A substitution preserves length, but it changes the sum of the
+letters modulo $q$. This suggests a second constraint just as cheap
+to track as length. In this section the independent mixed channels
+are those of Theorem~\ref{th:threshold} with positive substitution
+probability or with both insertions and deletions possible.
+Put $k=\lfloor m/2\rfloor$, $r=\lceil m/2\rceil$.
+
+% Theorem 6.1  |  th:balanced  |  two-column p. 19
+\begin{theorem}\label{th:balanced}
+For independent mixed noise with $p=p_n\to0$, the minimum
+average error at redundancy one has order
+$F=\min\{1,np^r,n^2p^m\}$. The code $\sum_i x_i=0\bmod q$
+attains this order. Two redundant symbols suffice for $O(F)$ on
+every message. Without substitutions the same average and
+worst-message statements hold with zero and one redundant symbols,
+respectively. At $m=2$ the average bounds already hold on
+every word of the respective codes. The constructions use linear word time and space.
+If $m\ge3$ and both substitutions and length changes have
+positive probability, one symbol cannot in general suffice on
+every message. At $0<p\le n^{-m/k}$ the optimal worst-message
+error with one symbol is $\Theta((np)^m)$.
+
+The constructive upper bounds hold even for bounded mixed emissions in
+$\mathcal W_r(p)\cap\mathcal W_m(p)$, provided that in the
+checksum-free case any length-one emission preserves the letter.
+\end{theorem}
+
+For $m=2k$ the error has order $\min\{1,(np^k)^2\}$.
+For $m=2k+1$ below threshold, the two kinds of hidden pieces cost
+$k$ and $k+1$ marks. The rarer kind contributes $np^{k+1}$,
+but its partner contributes only $\min\{1,np^k\}$. For three
+reads the order changes from $np^2$ to $n^2p^3$ as $p$
+falls through $1/n$ (Figure~\ref{fig:exponents}).
+
+\begin{figure*}[!ht]
+\centering
+\begin{tikzpicture}[x=4.3cm,y=.94cm,font=\small]
+\draw[->] (0,0) -- (1.48,0) node[right] {$\alpha$};
+\draw[->] (0,0) -- (0,3.38) node[above] {$e$};
+\foreach \i in {1,2,3}{
+ \draw[gray!25] (0,\i) -- (1.34,\i);
+ \node[left] at (0,\i) {\i};
+}
+\foreach \i/\t in {.5/{1/2},1/1,1.25/{5/4}}{
+ \draw[gray!40,dotted] (\i,0) -- (\i,3.15);
+ \node[below] at (\i,0) {$\t$};
+}
+\draw[very thick,ink] (0,0) -- (.5,0);
+\draw[very thick,sea] (.5,0) -- (1.25,3) node[right] {$m=4$};
+\draw[very thick,rust] (.5,0) -- (1,1) -- (1.25,1.75) node[right] {$m=3$};
+\draw[densely dashed,ink] (1,1) -- (1.25,1.5);
+\fill[rust] (1,1) circle (2pt);
+\node[align=center] at (.30,2.25) {no vanishing\\error};
+\end{tikzpicture}\hspace{.36cm}%
+\begin{tikzpicture}[x=5.75cm,y=.94cm,font=\small]
+\draw[->] (0,0) -- (1.08,0) node[right] {$\xi$};
+\draw[->] (0,0) -- (0,3.38) node[above] {$e$};
+\foreach \i in {1,2,3}{
+ \draw[gray!25] (0,\i) -- (1,\i);
+ \node[left] at (0,\i) {$\i/5$};}
+\foreach \x/\t in {.4/{2/5},.6/{3/5},.8/{4/5},1/1}{
+ \draw[gray!45,dotted] (\x,0) -- (\x,3.15);
+ \node[below] at (\x,0) {$\t$};}
+\draw[very thick,sea] (0,1)--(.4,1)--(.6,2);
+\draw[very thick,rust] (.6,2)--(.8,2)--(1,3);
+\draw[densely dashed,sea] (.6,2)--(.8,3);
+\foreach \x/\y in {0/1,1/3}{\draw[ink,fill=white] (\x,\y) circle (1.8pt);}
+\node[sea] at (.28,1.38) {$j=1$};
+\node[rust] at (.73,1.57) {$j=2$};
+\end{tikzpicture}
+\caption{Two ways to change the optimal average error $\Theta(n^{-e})$ for mixed noise.
+Left, vary $p=n^{-\alpha}$ at redundancy one. For three reads
+the partner becomes rare at $\alpha=1$. Right, fix three reads and
+$p=n^{-3/5}$, and vary $R=\lfloor\xi\log_q n\rfloor$ for $0<\xi<1$.
+At $\xi=3/5$ two rare pieces take over from one in \eqref{eq:price}.
+Dashed lines extrapolate the previous slope.}
+\label{fig:exponents}
+\end{figure*}
+
+\begin{proof}
+The lower bound follows from \eqref{eq:swap} since
+$\min\{1,np^r\}\min\{1,np^k\}=F$. For the upper bound use
+$H=m-1$, $W=2H+1$ and Claim~\ref{lem:foot} with the given $b$.
+In the checksum-free case disallow changed length-one emissions.
+
+\paragraph{A test on two intervals.}
+For any
+$t\ge1$ call $t$ consecutive marks in the ordered list close when
+at most $B$ full good tiles lie strictly between their endpoint
+tiles. Reject an annotation if, for some $1\le t<m$, it has a
+close group of $t$ marks followed by a disjoint close group of
+$m-t$ marks. Intervening marks are allowed. The two groups may
+use different slots at the same source position.
+
+This test has finite memory. For each $t$ take the first close group
+of size $t$ to finish, then look for a close group of size $m-t$
+starting after that last mark. Taking the earliest finish preserves
+every possible later witness. Use the capped tile counts of
+Section~\ref{sec:transfer} for each search, with a singleton always
+close. Run the $m-1$ tests in parallel.
+
+On every unrejected prefix, any one or two disjoint source intervals
+each containing at most $B$ complete good tiles have at most $H$
+marks \emph{in total}. Indeed, $m$ marks in one interval yield a
+forbidden pair by splitting the first $m$ marks there. Otherwise,
+if the two intervals together have at least $m$ marks, take all
+$t$ marks of the first and the first $m-t$ of the second.
+
+\paragraph{Why two explanations agree.}
+Compare two unrejected paths on prefixes of the same observations.
+Use Claim~\ref{lem:incoming} for the pair on a common prefix of
+trace one. It applies since the one-interval bound gives
+\eqref{eq:trace-local} and $W>2H$. In each interval between the
+resulting cuts, starting at the origin, both source pieces have at
+most $B$ complete good tiles. For full explanations of the same
+observations, include the terminal cuts too, by Claim~\ref{lem:foot}
+as in Section~\ref{sec:small-family}.
+
+For corresponding pieces $x_i,x'_i$ let $e_i,e'_i$ count their
+marks across all copies. If the pieces differ, every trace costs
+at least one mark across the two paths. Since $m\le e_i+e'_i
+\le2H<2m$, some trace costs exactly one. On that trace one piece
+is unchanged, and the other produces it by one marked emission.
+Thus the length difference is at most $b$, and equality of lengths
+forces a single substitution. This argument works in either direction.
+
+Two differing intervals would require at least $2m$ marks but
+the two tests together allow only $2H$. A single differing interval
+between full paths must preserve length because both sources have
+length $n$. The checksum excludes the remaining single substitution
+even for composite $q$. Without changed length-one emissions, length
+alone suffices.
+
+\paragraph{Linear time.}
+Use the layered automaton of Section~\ref{sec:narrow}, storing
+also the running sum modulo $q$ when required. By induction the
+cursor vectors at each depth satisfy $\|z-z'\|_1\le 2bH$.
+Initially both are zero. From the previous depth's bound,
+Claim~\ref{lem:step} covers both tails after the last common cut.
+For their source lengths $u,u'$ and mark counts $e,e'$ we have
+$\|z-z'\|_1\le m|u-u'|+b(e+e')$. If all earlier pieces agree,
+$u=u'$ and $e+e'\le2H$. Otherwise the one earlier difference gives
+$|u-u'|\le b$ and uses at least $m$ marks. Pairing it with each
+tail gives $e+e'\le2H-m$, proving the bound even for paths without
+accepting extensions. Reject reads longer than $(b+1)n$.
+Index cursors by residues modulo $2bH+1$ and store their full
+values. Return any accepting path at depth $n$ with exact ends
+and required sum, or report failure if none exists.
+
+\paragraph{Two bounds for the same rejection event.}
+For the current tiles put $S=\sum_i\ell_i^{m-1}$. For any
+$1\le t\le m-1$ the slot count in Lemma~\ref{lem:trace-moment}
+gives $O(n+S)$ choices for a close group of size $t$, since
+$\ell_i^t\le\ell_i^{m-1}$. A forbidden pair uses $m$ distinct
+slots. Also one group has size at least $r$ and contains a close
+group of size $r$. Union bounds conditional on the source give
+\[
+ \Prob(\text{rejection}\mid x)
+       \le C_*\min\{p^r(n+S),\,p^m(n+S)^2\}.
+\]
+For $m=2$ we have $S\le n$. Otherwise Lemma~\ref{lem:trace-tail}
+and $S\le n^{m-1}$ give $\E(n+S)^2=O(n^2)$ as in
+Theorem~\ref{th:transfer}. Conditioning on the checksum costs at most a factor $q$.
+For every-message guarantees, shape the first $n-1$ letters by
+Section~\ref{sec:trace-linear} with exponent $m-1$ and append the
+checksum. One additional full tile can increase a final run
+from $u$ to $u+1$, preserving $S=O(n)$. Without a checksum shape
+all $n$ letters. For $m=2$ omit shaping altogether since $S\le n$.
+
+\paragraph{Why one symbol can fall short on the worst message.}
+For $0<p\le n^{-m/k}$ the checksum decoder has error $O((np)^m)$
+on every word, since fewer than $m$ marks always pass.
+Conversely take any code of size $q^{n-1}$. If two words differ
+at one position, split the copies there between the two letters,
+$k$ against $r$, by substitutions. The common mass is
+$\Omega(p^r)$ and $p^r\ge(np)^m$ since $n^mp^k\le1$.
+Other slots have identical laws.
+
+Otherwise deleting the final digit is injective, hence bijective
+onto all prefixes of length $n-1$. Consider a string of $q+1$
+alternating runs of zeros and ones, each of length $\Theta(n)$.
+If deletions are possible start at length $n-2$ and form $q+1$
+prefixes by lengthening one run by one. Otherwise start at length
+$n$ and shorten one run by one. Two prefixes have the same final
+check digit. In each copy of either word, undo the length change
+by deleting in the lengthened run or inserting the matching letter
+in the shortened run, with no other marks. There are $\Theta(n)$
+eligible slots and $np=o(1)$, giving common mass $\Omega((np)^m)$
+over the copies. One of the two messages loses at least half
+this mass. This exceeds $F=n^2p^m$ by order $n^{m-2}$.
+\end{proof}
+
+When substitutions have positive probability the checksum changes
+the answer for uniform uncoded input. Even revealing every slot
+boundary leaves single-letter error $\Omega(p^r)$. A split of
+$k$ zeros and $r$ ones has joint mass $\Omega(p^r)$ with each
+source letter zero or one, using substitutions only at changed
+slots. Independence bounds whole-word success by $(1-cp^r)^n$.
+Theorem~\ref{th:trace} matches the resulting error order
+$\min\{1,np^r\}$. For two copies with $np\to0$ the checksum
+therefore improves order $np$ to $(np)^2$.
+
+\subsection{How many rival locations remain?}
+For three copies, a two-mark ambiguity needs a one-mark partner.
+Before coding there are order $np$ such partners in expectation.
+The next result makes the cost of reducing that number precise.
+At $p=n^{-3/4}$ there are order $n^{1/4}$ potential partners.
+A code can beat order $np^2$ precisely when its redundancy exceeds
+$\tfrac14\log_q n$ by a diverging margin.
+
+% Theorem 6.2  |  th:density  |  two-column p. 20
+\begin{theorem}\label{th:density}
+For the independent mixed channels put $t=np^r$, $\mu=np^k$
+and suppose $0<t\to0$. Let $E_R$ minimize either average or
+worst-message error over codes of size $q^{n-R}$ with unique decoding.
+For integers $2\le R\le\log_q n-a$, with $a$ a sufficiently large
+constant and $\rho=q^{-R}$,
+\begin{equation}\label{eq:price}
+ E_R=\Theta\!\left(\max_{1\le j\le m} t^j\min\{1,\rho \mu^j\}\right).
+\end{equation}
+In particular $E_R=o(t)$ if and only if $\rho \mu\to0$.
+The upper bound allows exhaustive search.
+\end{theorem}
+
+Each $j$ counts rare pieces. The cost $t^j$ decreases with $j$,
+but the number of competing placements can grow like $\mu^j$.
+For even $m$ we have $\mu=t$ so the first term wins, giving
+$\Theta(\rho t^2)$. For odd $m$ a later term can dominate.
+For instance with $m=3$, $p=n^{-3/5}$ and $\rho\asymp n^{-7/10}$,
+the three terms have orders $n^{-1/2},n^{-2/5},n^{-3/5}$ (Figure~\ref{fig:exponents}, right).
+
+\begin{proof}
+Equation~\eqref{eq:swap} applies to each $j$ since $\rho\ge q^a/n$.
+Dividing the maximum by $t$ leaves $\min\{1,\rho\mu\}$ for $j=1$
+and at most $t$ for every $j\ge2$, giving the criterion once
+the upper bound is proved. Write $w=t\mu=n^2p^m$.
+For the upper bound use the grid of Theorem~\ref{th:balanced}
+and start with checksum words satisfying $S_m=\sum_i\ell_i^m\le C'n$.
+For suitable $C'$ there are $(1-o(1))q^{n-1}$ such words by
+Lemma~\ref{lem:trace-tail}. To exploit sparsity we relax the two-interval test.
+
+\paragraph{Compare only where the explanations differ.}
+Admit all paths satisfying \eqref{eq:trace-local} with $H=m-1$.
+The true path is excluded with probability $O(np^m)=O(\rho w)$
+by the slot count of Lemma~\ref{lem:trace-moment}.
+For each unordered pair of paths $\{P,Q\}$ from distinct words,
+take in each group the earliest window genuine on both paths
+(Claim~\ref{lem:incoming}) and append the terminal cuts.
+These cuts are symmetric but can vary with the pair. Let $c(P,Q)$
+count marks of $P$ on intervals where their source pieces differ.
+Return a word if it has a path $P$ with $c(P,Q)<c(Q,P)$ for
+every path $Q$ of every other word. Two such paths for distinct
+words would give opposite strict inequalities. Fail if none wins.
+
+Thus error with true path $P$ admitted implies some rival $Q$
+has $c(Q,P)\le c(P,Q)$. The converse need not hold since another
+path of the true word could win. Each differing interval costs at least $m$ marks jointly,
+with at most $m-1$ on either path. The single-emission argument
+above applies separately on each interval. By length and checksum
+the number $h$ of differing intervals is at least two. The true
+path spends at least $\lceil mh/2\rceil$ marks on them.
+Some interval therefore has at least $r$ true marks, giving
+the general bound $O(t)$ by the same slot count.
+
+\paragraph{Count edits without guessing the cuts.}
+For fixed true word $x$, record for each differing interval its
+$1\le e\le m-1$ true marked slots and one emission or inverse
+taking its piece to the rival piece. Record the edit in absolute
+source coordinates, allowing insertion at a gap. If the first mark
+is in tile $j$ in gap $i$, the whole interval lies within
+$U_j=\sum_{|l-i|\le B+2}g_l$ tiles around it, using the gaps
+of Lemma~\ref{lem:trace-moment}. Indeed it contains at most $B$
+complete good tiles. There are $O(U_j^e)$ records, counting
+$e-1$ more slots and one edit of bounded size. Summed over $j$
+this is $O(\sum_i g_i^{e+1})=O(n)$ by convexity and $S_m=O(n)$.
+
+An unordered set of $h$ records determines the rival $y$. We
+order by first mark and apply the edits in source order, including
+tied boundary insertions. Count only consistent sets with disjoint
+slots and at least $mh/2$ marks. Give each set weight $n^{-h}$.
+The total outgoing weight from $x$ is at most
+$\sum_{h\ge2} C^h/h!$, since there are at most $(Cn)^h/h!$ sets.
+
+\paragraph{Choose a sparse subcode.}
+Sample $\lfloor3K/2\rfloor$ parent words uniformly without
+replacement for $K=q^{n-R}$. This fits since $R\ge2$. Conditional on retaining $x$, each
+$y\ne x$ is retained with probability $O(\rho)$. Some sample
+therefore has mean internal outgoing weight $O(\rho)$.
+Keeping the $K$ lightest gives this bound at every word,
+since at least a third (up to rounding) weigh at least as
+much as the heaviest kept word.
+For any surviving record set the probability of its marks is at most
+$p^{mh/2}=n^{-h}w^{h/2}$. For $w\le1$ the union bound gives
+$O(\rho w)$. Together with $O(t)$ this matches the first term.
+
+\paragraph{When more disagreements matter.}
+If $w>1$, then eventually $m=2k+1$ and $\mu>n^{1/m}$ since $p>n^{-2/m}$.
+Take $J$ least with $\rho \mu^J\ge1$, so $J\le m$.
+If $J=1$ use $O(t)$. Otherwise the two terms at $J-1,J$
+are $\rho w^{J-1}$ and $t^J$. For $h\le2J-2$ the weight
+bound gives $O(\rho w^{J-1})$.
+
+For $h\ge2J-1$, at least $\lceil h/2\rceil\ge J$ true marks
+are needed beyond the allowance of $k$ per piece. Thus some
+disjoint pieces contain at least $k+a_i$ marks each, with
+$a_i\ge1$ and $\sum_i a_i=J$ (trim any surplus).
+For each of the finitely many compositions the slot count
+through order $m$ gives probability at most
+$O(\prod_i np^{k+a_i})=O(t^J)$, since $np^{k+a_i}=tp^{a_i-1}$
+and $t=p\mu>p$.
+Here each $k+a_i\le m-1$ by local admissibility, and the slots
+are distinct. This matches the lower bound.
+\end{proof}
+\section{Finite checks of the theoretical constructions}\label{sec:trace-tests}
+
+With two deletion traces, $H=D=1$, $L=W=3$, $M=6$ and $B=8$.
+Condition~\eqref{eq:trace-local} requires nine complete good tiles
+between the outer boundaries of any two marks.
+
+\paragraph{Explicit binary constants.}
+Four of eight binary triples are anchors, so
+$\E F_j\le1+9/(1/2)=19$ in Lemma~\ref{lem:trace-moment} and the
+average error is at most $456np^2$. For the encoder,
+$\tfrac12\sum_{k\ge0}k^2\xi^k<24.1$ at $\xi=1/\sqrt2$ allows $C_0=50$
+in Lemma~\ref{lem:trace-tail}. For $n\ge2^{18}$, $\delta=1/2$ and
+$c_0=1$ give $s=(8b_n)^2>50$ in \eqref{eq:block-size}, and with
+$S(x)\le100n/6$ from \eqref{eq:join} the worst-message error is at most
+$12^2\cdot10^2\cdot2(1+100/6)np^2=508{,}800\,np^2$, and a dense
+counting table at $n=2^{18}$ would have about $9.41\cdot10^{13}$
+entries.
+
+\paragraph{Prefix voting at length 150.}
+We ran 400 trials per rate $p\in\{.002,.005,.01,.02\}$ on quaternary
+words with independent marks and $b=1$: deletion with two or three
+copies, insertion with two, and mixed noise with three or five, each
+mark in the mixed case being a deletion, an insertion of a uniform
+letter or a uniform substitution with equal probability. Inputs were
+uniform words, their first 149 digits followed by zero, and the same
+digits encoded by one-block ranking.
+
+\begin{table*}[!ht]
+\centering\small
+\caption{Checks at length 150 over 20 settings and three input
+constructions. The premise is \eqref{eq:trace-local}. Failures
+count errors under that premise. The last two columns cover
+all inputs and count exact and wrong answers of length 150.
+The remaining outcomes are abstentions or answers of other lengths.}
+\label{tab:trace-test}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & Trials & Premise & Failures & Live exact & Live wrong\\
+\midrule
+D & 9600 & 4313 & 0 & 7386 & 0 \\
+I & 4800 & 2213 & 0 & 3575 & 0 \\
+M & 9600 & 2892 & 0 & 6590 & 9 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:trace-test} covers deletions (D), insertions (I) and
+mixed errors (M). The vote recovered all 9,418 words satisfying the
+premise, which held in only $39.2\%$ of trials; on typical words other
+rules do better, for instance a shortest common supersequence (375 of
+400 at one percent deletions on two traces, against 274 for the vote).
+The guarantee concerns rare inputs: for 149 zeros and one deletion per
+copy in all $150^2$ ordered ways, appending a zero is never recovered,
+while ranking gives $(000001)^{25}$ and is recovered 19,134 times.
+
+\paragraph{Checks of the counting arguments.}
+We tested the reduction on 85,644 small observation tuples, the
+differential code on 1,275,276 placements and the signed counts of
+Appendix~B at length six. For Theorem~\ref{th:balanced}, 3,458,720
+binary histories ($m=2,3,4$) gave 11,630 accepted histories, all
+unambiguous; 1,043,014 bounded-emission histories with a checksum and
+8,664 overlapping completions in Section~\ref{sec:hidden} were checked
+exactly. In exact arithmetic we verified Lemma~\ref{lem:degrade} for
+$(n,m)\in\{(3,2),(4,2),(3,3)\}$ and the run bound of
+Theorem~\ref{th:sharp} for $j\le3$, binary $n\le10$ and ternary
+$n\le7$.
+\paragraph{What remains open.}
+For one-sided noise and $d\ge2$, the redundancy needed for order
+$\lambda^{d+1}$ is the redundancy $r_d(n)$ of deletion codes, known
+only between $d\log_q n-O(1)$ and $(2d-1)\log_q n+O(\log\log n)$. For
+$q\ge3$, is the first transition at $\log_q((q-1)n)$ or at $\log_q(qn)$?
+Is the Helly number of radius-one deletion balls equal to three? For
+mixed noise with even $m$, one checksum gives average error of order $(np^{m/2})^2$
+below threshold (Theorem~\ref{th:balanced}); what redundancy gives
+order $(np^{m/2})^{d+1}$ for $d\ge2$? Can one attain \eqref{eq:price}
+without exhaustive search?
+
+\paragraph{Reproducibility.}
+The scripts in \texttt{verification.zip} reproduce every computation
+reported above.
+\section*{Appendix A. Decoding with bounded mixed edits}
+\label{app:mixed}
+\noindent\textit{Proof of Proposition~\ref{prop:transfer-mixed}.}
+Reject any trace exceeding $(b+1)n$ letters, stopping after
+one excess letter. Here $H$ denotes $\widehat H_d$ of Section~\ref{sec:transfer}.
+Use close groups of $r$ consecutive marks and put
+\[
+ \begin{aligned}
+ H&=r(d+1)-1, & D&=bH, & W&=2H+1,\\
+ L&=2D+1, & M&=2L+b-1, & B&=2W+H+1.
+ \end{aligned}
+\]
+Write $S_r=\sum_i \ell_i^r$ on this tile grid. If $H=0$, then $r=1$
+and $d=0$. Rejecting if the first trace has length other than $n$, and
+otherwise returning it after a membership check,
+fails with probability at most $np$. Assume henceforth $H\ge1$.
+
+As before, allow score at most $d$. The score and counting arguments
+of Section~\ref{sec:transfer} now use $r$ marks per group, while
+there are still $m$ slots per position. Rejection of the true
+annotation has probability at most $C(p^r(n+S_r))^{d+1}$. For
+$r\ge2$ its average is bounded as in Theorem~\ref{th:transfer}.
+For $r=1$ we have $S_1\le n$ directly.
+
+Take any two sources with acceptable annotations for the same
+observations. For the Levenshtein variant restrict \emph{all}
+candidate annotations to the specified unit edits. Use Claim~\ref{lem:incoming}
+with $k=2$ and the $b$-letter spacing. Its premise follows from
+$W>2H$ and the score bound with groups of $r$ marks. Append the
+terminal boundary using Claim~\ref{lem:foot} on the last interval
+as in Section~\ref{sec:small-family}.
+
+In one interval let $e_j,e'_j$ be the mark counts in the two
+annotations on trace $j$ and put $e=\sum_j e_j$, $e'=\sum_j e'_j$.
+The two source pieces can be transformed into each other through
+the common observed segment on trace $j$ in at most $e_j+e'_j$
+operations. Their distance is therefore at most
+\[
+ \min_j(e_j+e'_j)
+ \le\left\lfloor\frac{e+e'}m\right\rfloor
+ \le\lfloor e/r\rfloor+\lfloor e'/r\rfloor .
+\]
+Indeed if the last expression is $k$, then
+$e+e'\le kr+2r-2<(k+1)m$ because $r\le m$ and $2r-1\le m$.
+Concatenating the edits for the successive intervals costs at most
+$2d$ by the two score bounds. A shortest path of length at most
+$2d$ has a vertex within distance $d$ of both endpoints, possibly
+of a different length. Hence at most one acceptable source can
+belong to the code.
+
+To decode, use the annotation automaton of Section~\ref{sec:narrow}
+with the mixed emissions and the new score. Even keeping all cursor
+tuples takes polynomial space and time since $m$ is fixed and each
+trace has length at most $(b+1)n$. There are $O(n^{m+1})$
+vertices and edges. With an $O(n^\nu)$ membership test the full
+enumeration below costs $O_{q,m,b,d}(n^{2d}(n^{m+1}+n^\nu))$. If no path accepts, report
+failure. Otherwise extract any accepted word. Every feasible
+codeword is within $2d$ edits of it, whether or not the extracted
+word itself belongs to the code. Enumerate edit sequences of length
+at most $2d$ from that word, allowing intermediate lengths to vary.
+There are $O(n)$ choices per step for fixed $q,b,d$. Test length-$n$
+candidates for membership and for acceptance by reachability with
+the source letters fixed. Return the unique feasible codeword if
+one exists and report failure otherwise. This succeeds whenever
+the true annotation is acceptable.
+\hfill$\square$
+
+The balls of \cite[Theorem~1.2]{EG} with radius $d\ge2$ and substring
+bound $b+1$ are exactly ours, so codes with leading redundancy
+coefficient $2d-1$ exist, compared with $2d$ for indexing below.
+
+\section*{Appendix B. Counting admissible words and collisions}
+\label{app:index}
+\noindent\textit{Proof of Theorem~\ref{th:index}.}
+
+We adapt the collision-witness counting and signed prefix bounds
+of Gabrys, Singhvi and Yaakobi~\cite{GSY} for binary edit codes.
+Here a scalar modular check handles any fixed alphabet, including
+composite sizes. Our counts also enforce two source constraints and
+allow edits of bounded substrings.
+
+\paragraph{Which words do we want?}
+Let $\mathcal G$ consist of words passing the whole-word test of
+Section~\ref{sec:trace-encode} on each of two grids, with its own
+constant $C_0$ on each. Use the one-sided grid with exponent $m$
+and the mixed grid with exponent $r=\lceil m/2\rceil$. Omit a test
+of exponent one since then $S_1\le n$. By Lemma~\ref{lem:trace-tail}
+and a union bound, $|\mathcal G|\ge3q^n/4$ eventually. The grids
+need not be independent.
+
+List all scripts of at most $2d$ operations defining
+$\mathsf{dist}_b$ that start and finish at length $n$. A script
+specifies positions, lengths removed and actual strings written.
+Allow a redundant operation replacing a string by itself.
+Validity of positions is then independent of the input.
+There are $N_{\rm sc}=O_{q,b,d}(n^{2d})$ scripts since each
+intermediate length is at most $n+2d(b+1)$. Keep multiplicities.
+The output $y=\sigma(x)$ of a fixed script has each letter equal
+to a specified input coordinate or a constant. Even the letters
+of the constants can later be deleted.
+
+\paragraph{Choose one modular check.}
+Fix a prime $\ell>q$ and let $P_*$ be its smallest power at least
+$4N_{\rm sc}$. Write $h(x)=\sum_i w_i x_i\bmod P_*$.
+A witness is a pair $(x,\sigma)$ with $y=\sigma(x)\ne x$.
+Its last differing coordinate $j$ has $x_j-y_j$ invertible
+modulo $P_*$. Consequently, after fixing $w_1,\ldots,w_{j-1}$,
+exactly one choice of $w_j$ yields $h(x)=h(y)$, regardless of
+all later coefficients.
+
+Choose the coefficients from left to right. At step $j$ minimize,
+over the $P_*$ choices, the number of collisions among witnesses
+with last difference $j$, breaking ties by smallest residue.
+This number is at most the average for that group. The groups
+partition the witnesses, so at most $q^n N_{\rm sc}/P_*\le q^n/4$
+collisions remain.
+
+\paragraph{Why subtract even repeated witnesses?}
+For a residue $\gamma$ and prefix $v$ use the integer
+\[
+ F_\gamma(v)=
+ \#\{\text{admissible words}\}
+ -\#\{\text{collision witnesses}\},
+\]
+where both counts require $x$ to start with $v$ and $h(x)=\gamma$.
+Only the first count requires $x\in\mathcal G$.
+The second count includes even $x\notin\mathcal G$. Its deliberate
+overcount makes it easy to compute. The sum of root values over
+residues is at least $q^n/2$. Choose the smallest maximizing residue
+and suppress its subscript. Then $F(\emptyset)\ge q^n/(2P_*)$.
+Every leaf has value at most one. A positive leaf belongs to
+$\mathcal G$, has the chosen residue and has no different neighbor
+of that residue within $2d$ edits.
+
+\paragraph{How a message picks a word.}
+The value at a prefix is the sum of its children's values. Write
+$F_+(v)=\max\{0,F(v)\}$. Then $\sum_{z\in\A}F_+(vz)\ge F(v)$ for every
+prefix $v$: if the children have values $3,-2,4$, the parent promises
+five places, and the positive children offer seven. Start with a rank
+in $[0,q^k)$, where $k=\floor{\log_q F(\emptyset)}$. At $v$, assign
+consecutive intervals of lengths $F_+(vz)$ in letter order, follow the
+interval containing the current rank and subtract its left end. The
+new rank lies in $[0,F(vz))$, so every reached node has positive value,
+and at a leaf the rank is zero. To invert, require a positive leaf and
+start at rank zero. On moving from $vz$ back to $v$, add
+$\sum_{w<z}F_+(vw)$ and reject if the result is at least $F(v)$; at the
+root also check the cutoff $q^k$. The local check matters: in the
+example, rank two returned from the last child would give rank five at
+the parent, which was never assigned.
+
+\paragraph{How to compute the counts.}
+For the positive count, scan $x$ while storing its partial residue
+and both tile tests. Each test stores the unfinished tile, current
+bad-run length and remaining budget. All are polynomially bounded
+for fixed parameters. Restrict letters under a prescribed prefix.
+Sum path counts at the desired final residue, ignoring unfinished
+tiles. This is a product of two counting recurrences from
+Section~\ref{sec:trace-encode} with one modular sum.
+
+For the subtractions, fix a script. Equality $x_i=y_i$ identifies
+two variables or fixes a variable to a letter. Merge the identified
+variables, including any prescribed prefix, and return zero on
+inconsistent constants. To count last differences at $j$, subtract
+the count imposing equality from $j$ onward from that imposing it
+strictly after $j$, in both counts imposing
+$\sum_{i\le j}w_i(x_i-y_i)=0\bmod P_*$. For a prefix collision
+count impose $h(x)=\gamma$ and $h(x)-h(y)=0$ and subtract the
+same count with all coordinates identified with their outputs.
+
+For each free variable $C$, sum $w_i$ over its occurrences in
+$x$ to get $\alpha_C$. Subtract the corresponding sum for $y$
+from $\alpha_C$ to get $\beta_C$. Initialize one count at the constant residues. For
+each $C$, send the count at $(a,b')$ once per $t\in\A$ to
+$(a+t\alpha_C,b'+t\beta_C)\bmod P_*$. Read all $(\gamma,0)$
+together. For $x=y$ only the first residue matters. The
+last-difference test needs only the second, truncating at $j$.
+
+\paragraph{A conservative cost bound.}
+Weight selection takes $nP_*N_{\rm sc}$ tests of $O(nP_*)$ updates
+each, and the same total $O(n^2N_{\rm sc}P_*^2)$ covers collisions at
+the root and $O_q(n)$ prefix queries. The positive counts have
+$O(n^4P_*)$ states per layer. Since $P_*,N_{\rm sc}=O(n^{2d})$,
+charging quadratic bit cost on $O(n)$-bit counts gives $O(n^{6d+4})$
+bit operations for construction and for one encoding or membership
+test.
+
+Finally $q^k\ge q^n/(2qP_*)$, giving $n-k\le\log_q(2P_*)+1$
+and density at least $n^{-(2d+1)}$ for all sufficiently large $n$. Two selected words cannot share
+a radius-$d$ output, as reversing one script would connect them
+within $2d$ edits. Each unit edit is allowed since $b\ge1$.
+After the one-sided reduction test membership for the $O_{q,d}(n^d)$
+candidates obtained by at most $d$ inverse unit edits. In the mixed case use
+Proposition~\ref{prop:transfer-mixed}. Both guarantees follow
+word by word from the two tile tests. This construction also works
+at $d=1$, where Corollary~\ref{cor:trace-vt} is faster and shorter
+for one-sided errors.
+\hfill$\square$
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{SDDF}
+S.~R.~Srinivasavaradhan, M.~Du, S.~Diggavi and C.~Fragouli.
+Algorithms for reconstruction over single and multiple deletion channels.
+\arx{2005.14388v1}, 2020.
+\bibitem{KH}
+S.~Kas Hanna.
+Optimal codes detecting deletions in concatenated binary strings applied
+to trace reconstruction.
+\emph{IEEE Trans. Inf. Theory} 69(9) (2023), 5687--5700.
+\href{https://doi.org/10.1109/TIT.2023.3269289}{DOI}.
+\href{https://arxiv.org/pdf/2304.09839v1}{arXiv:2304.09839v1}.
+\bibitem{EG}
+E.~En Gad. Polynomially larger deletion codes by linear hashing of substring counts.
+\href{https://arxiv.org/pdf/2609.19493v2}{arXiv:2609.19493v2}, 2026.
+\bibitem{cheraghchi}
+M.~Cheraghchi, R.~Gabrys, O.~Milenkovic and J.~Ribeiro.
+Coded trace reconstruction.
+\emph{IEEE Trans. Inf. Theory} 66(10) (2020), 6084--6103.
+\href{https://doi.org/10.1109/TIT.2020.2996377}{DOI}. \arx{1903.09992v6}.
+\bibitem{levseq}
+V.~I.~Levenshtein.
+Efficient reconstruction of sequences.
+\emph{IEEE Trans. Inf. Theory} 47(1) (2001), 2--22.
+\href{https://doi.org/10.1109/18.904499}{DOI}.
+\bibitem{levsub}
+V.~I.~Levenshtein.
+Efficient reconstruction of sequences from their subsequences or supersequences.
+\emph{J. Combin. Theory Ser. A} 93(2) (2001), 310--332.
+\href{https://doi.org/10.1006/jcta.2000.3081}{DOI}.
+\bibitem{GY}
+R.~Gabrys and E.~Yaakobi.
+Sequence reconstruction over the deletion channel.
+\emph{IEEE Trans. Inf. Theory} 64(4) (2018), 2924--2931.
+\href{https://doi.org/10.1109/TIT.2018.2800044}{DOI}.
+\bibitem{CKNY}
+K.~Cai, H.~M.~Kiah, T.~T.~Nguyen and E.~Yaakobi.
+Coding for sequence reconstruction for single edits.
+\emph{IEEE Trans. Inf. Theory} 68(1) (2022), 66--79.
+\href{https://doi.org/10.1109/TIT.2021.3122798}{DOI}.
+\href{https://arxiv.org/abs/2001.01376v2}{arXiv:2001.01376v2}.
+\bibitem{CKY}
+J.~Chrisnata, H.~M.~Kiah and E.~Yaakobi.
+Correcting deletions with multiple reads.
+\emph{IEEE Trans. Inf. Theory} 68(11) (2022), 7141--7158.
+\href{https://doi.org/10.1109/TIT.2022.3184868}{DOI}.
+\bibitem{HMPW}
+T.~Holenstein, M.~Mitzenmacher, R.~Panigrahy and U.~Wieder.
+\href{https://www.eecs.harvard.edu/~michaelm/postscripts/soda2008c.pdf}
+{Trace reconstruction with constant deletion probability and related results}.
+\emph{SODA}, 2008, 389--398.
+\bibitem{DOS}
+A.~De, R.~O'Donnell and R.~A.~Servedio.
+Optimal mean-based algorithms for trace reconstruction.
+\emph{Ann. Appl. Probab.} 29(2) (2019), 851--874.
+\href{https://doi.org/10.1214/18-AAP1394}{DOI}.
+Also in \emph{STOC}, 2017, 1047--1056.
+\href{https://doi.org/10.1145/3055399.3055450}{DOI}.
+\bibitem{NP}
+F.~Nazarov and Y.~Peres.
+Trace reconstruction with $\exp(O(n^{1/3}))$ samples.
+\emph{STOC}, 2017, 1042--1046.
+\href{https://doi.org/10.1145/3055399.3055494}{DOI}.
+\href{https://arxiv.org/abs/1612.03599v1}{arXiv:1612.03599v1}.
+
+\bibitem{Chase}
+Z.~Chase.
+Separating words and trace reconstruction.
+\emph{STOC}, 2021, 21--31.
+\href{https://doi.org/10.1145/3406325.3451118}{DOI}.
+\bibitem{ChasePre}
+Z.~Chase. New upper bounds for trace reconstruction.
+\href{https://arxiv.org/abs/2009.03296v3}{arXiv:2009.03296v3}, 2022.
+\bibitem{HM}
+B.~Haeupler and M.~Mitzenmacher.
+Repeated deletion channels.
+\emph{Proc. IEEE ITW}, 2014, 152--156.
+\href{https://doi.org/10.1109/ITW.2014.6970811}{DOI}.
+\bibitem{AVDG}
+M.~Abroshan, R.~Venkataramanan, L.~Dolecek and A.~Guill\'en i F\`abregas.
+Coding for deletion channels with multiple traces.
+\emph{Proc. IEEE ISIT}, 2019, 1372--1376.
+\href{https://arxiv.org/abs/1905.08197v2}{arXiv:1905.08197v2}.
+\bibitem{BKKM}
+T.~Batu, S.~Kannan, S.~Khanna and A.~McGregor.
+\href{https://people.cs.umass.edu/~mcgregor/papers/04-soda.pdf}
+{Reconstructing strings from random traces}. \emph{SODA}, 2004, 910--918.
+\bibitem{KM}
+S.~Kannan and A.~McGregor.
+\href{https://www.cs.umass.edu/~mcgregor/papers/05-isit.pdf}
+{More on reconstructing strings from random traces: Insertions and deletions}.
+\emph{Proc. IEEE ISIT}, 2005, 297--301.
+\href{https://doi.org/10.1109/ISIT.2005.1523342}{DOI}.
+\bibitem{VS}
+K.~Viswanathan and R.~Swaminathan.
+Improved string reconstruction over insertion-deletion channels.
+\emph{SODA}, 2008, 399--408.
+\bibitem{TBMA}
+S.~R.~Srinivasavaradhan, S.~Gopi, H.~D.~Pfister and S.~Yekhanin.
+Trellis BMA: Coded trace reconstruction on IDS channels for DNA storage.
+\emph{Proc. IEEE ISIT}, 2021, 2453--2458.
+\href{https://doi.org/10.1109/ISIT45174.2021.9517821}{DOI}.
+Extended version, \href{https://arxiv.org/abs/2107.06440v2}{arXiv:2107.06440v2}, 2024.
+\bibitem{SB}
+J.~Sima and J.~Bruck. Trace reconstruction with bounded edit distance.
+\emph{Proc. IEEE ISIT}, 2021, 2519--2524.
+\href{https://doi.org/10.1109/ISIT45174.2021.9518244}{DOI}.
+\href{https://arxiv.org/abs/2102.05372v2}{arXiv:2102.05372v2}.
+\bibitem{PGK}
+V.~L.~P.~Pham, K.~Goyal and H.~M.~Kiah.
+Sequence reconstruction problem for deletion channels: A complete asymptotic solution.
+\emph{J. Combin. Theory Ser. A} 211 (2025), 105980.
+\href{https://doi.org/10.1016/j.jcta.2024.105980}{DOI}.
+\bibitem{JLL}
+V.~Junnila, T.~Laihonen and T.~Lehtil\"a.
+The Levenshtein's sequence reconstruction problem and the length of the list.
+\emph{IEEE Trans. Inf. Theory} 70(2) (2024), 1050--1066.
+\href{https://doi.org/10.1109/TIT.2023.3318354}{DOI}.
+\href{https://arxiv.org/abs/2211.08812v1}{arXiv:2211.08812v1}.
+\bibitem{BLS}
+J.~Brakensiek, R.~Li and B.~Spang.
+Coded trace reconstruction in a constant number of traces.
+\emph{FOCS}, 2020, 482--493.
+\href{https://doi.org/10.1109/FOCS46700.2020.00052}{DOI}.
+\arx{1908.03996v3}.
+\bibitem{CDLSS}
+X.~Chen, A.~De, C.~H.~Lee, R.~A.~Servedio and S.~Sinha.
+Near-optimal average-case approximate trace reconstruction from few traces.
+\emph{SODA}, 2022, 779--821.
+\href{https://doi.org/10.1137/1.9781611977073.34}{DOI}. \href{https://arxiv.org/pdf/2107.11530v2}{arXiv:2107.11530v2}.
+\bibitem{CDK}
+D.~Chakraborty, D.~Das and R.~Krauthgamer.
+Approximate trace reconstruction via median string (in average-case).
+\emph{FSTTCS}, LIPIcs 213 (2021), 11:1--11:23.
+\href{https://doi.org/10.4230/LIPIcs.FSTTCS.2021.11}{DOI}. \href{https://arxiv.org/pdf/2107.09497v1}{arXiv:2107.09497v1}.
+\bibitem{SY}
+O.~Sabary, E.~Yaakobi and A.~Yucovich.
+The error probability of maximum-likelihood decoding over two deletion channels.
+\arx{2001.05582v1}, 2020.
+Conference version, \emph{The error probability of maximum-likelihood
+decoding over two deletion/insertion channels}.
+Proc. IEEE ISIT, 2020, 763--768.
+\href{https://doi.org/10.1109/ISIT44484.2020.9174488}{DOI}.
+\bibitem{SBGY}
+O.~Sabary, D.~Bar-Lev, Y.~Gershon, A.~Yucovich and E.~Yaakobi.
+On the decoding error weight of one or two deletion channels.
+\emph{Designs, Codes and Cryptography}, 94(8), Art.~176, 2026.
+\href{https://doi.org/10.1007/s10623-026-01873-3}{DOI}.
+\arx{2201.02466v2}.
+\bibitem{lev66}
+V.~I.~Levenshtein.
+Binary codes capable of correcting deletions, insertions, and reversals.
+\emph{Soviet Physics Doklady} 10(8) (1966), 707--710.
+\bibitem{AJS}
+N.~Alon, Z.~Jin and B.~Sudakov.
+The Helly number of Hamming balls and related problems.
+\arx{2405.10275}, 2024.
+\bibitem{PXK}
+M.~Pikus, W.~Xu and G.~Kramer.
+Finite-precision implementation of arithmetic coding based
+distribution matchers. \emph{GLOBECOM}, 2019, Art.~9013800.
+\href{https://doi.org/10.1109/GLOBECOM38437.2019.9013800}{DOI}. \arx{1907.12066v1}.
+\bibitem{VT}
+R.~R.~Varshamov and G.~M.~Tenengolts.
+Codes which correct single asymmetric errors.
+\emph{Automation and Remote Control} 26(2) (1965), 286--290.
+\bibitem{Ten}
+G.~M.~Tenengolts.
+Nonbinary codes, correcting single deletion or insertion.
+\emph{IEEE Trans. Inf. Theory} 30(5) (1984), 766--769.
+\href{https://doi.org/10.1109/TIT.1984.1056962}{DOI}.
+\bibitem{NCS}
+T.~T.~Nguyen, K.~Cai and P.~H.~Siegel.
+A new version of $q$-ary Varshamov--Tenengolts codes with more efficient
+encoders: The differential VT codes and the differential shifted VT codes.
+\emph{IEEE Trans. Inf. Theory} 70(10) (2024), 6989--7004.
+\href{https://doi.org/10.1109/TIT.2024.3417894}{DOI}.
+\bibitem{XC}
+H.~Xie and Z.~Chen.
+Explicit edit codes via multicoloring.
+\href{https://arxiv.org/html/2611.16835v1}{arXiv:2611.16835v1}, 2026.
+\bibitem{GSY}
+R.~Gabrys, S.~Singhvi and E.~Yaakobi.
+Making every edit count: Efficient binary edit correction at the
+Gilbert--Varshamov bound.
+\href{https://arxiv.org/html/2611.04023v1}{arXiv:2611.04023v1}, 2026.
+\end{thebibliography}
+\end{document}

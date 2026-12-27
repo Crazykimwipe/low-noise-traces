@@ -1,0 +1,23 @@
+exhaustive 6 2 1 32 inputs 64 outputs
+exhaustive 6 3 1 243 inputs 729 outputs
+exhaustive 6 4 1 1024 inputs 4096 outputs
+exhaustive 12 2 2 2048 inputs 4096 outputs
+exhaustive 13 2 1 4096 inputs 8192 outputs
+random + extremes 150 4 2 deletion blocks 1 budget 6 allowed/block 0.30949 T 16384
+random + extremes 150 4 3 deletion blocks 1 budget 4 allowed/block 0.30867 T 16384
+random + extremes 150 4 3 mixed blocks 1 budget 6 allowed/block 0.30949 T 16384
+random + extremes 150 4 5 mixed blocks 1 budget 4 allowed/block 0.30867 T 16384
+random + extremes 240 2 3 mixed blocks 4 budget 26 allowed/block 0.91309 T 8192
+random + extremes 549 4 3 deletion blocks 6 budget 27 allowed/block 0.88804 T 65536
+random + extremes 1033 3 3 mixed blocks 24 budget 16 allowed/block 0.97668 T 65536
+random + extremes 2101 2 2 insertion blocks 25 budget 64 allowed/block 0.98303 T 131072
+paths 800 zero refills 2389 straddles 0
+dense 6 2 1 blocks 1 budget 1 tested 32
+dense 6 3 2 blocks 1 budget 1 tested 648
+dense 6 4 1 blocks 1 budget 1 tested 3072
+dense 12 2 3 blocks 1 budget 4 tested 3584
+dense 12 2 12 blocks 2 budget 1 tested 4095
+dense 150 4 2 blocks 1 budget 30 tested 102
+dense 240 2 4 blocks 4 budget 65 tested 102
+dense 2161 3 7 blocks 12 budget 164 tested 102
+dense paths 11737 unused short words 1650 straddles 4264

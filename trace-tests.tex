@@ -1,0 +1,66 @@
+\section{Finite checks of the theoretical constructions}\label{sec:trace-tests}
+
+With two deletion traces, $H=D=1$, $L=W=3$, $M=6$ and $B=8$.
+Condition~\eqref{eq:trace-local} requires nine complete good tiles
+between the outer boundaries of any two marks.
+
+\paragraph{Explicit binary constants.}
+Four of eight binary triples are anchors, so
+$\E F_j\le1+9/(1/2)=19$ in Lemma~\ref{lem:trace-moment} and the
+average error is at most $456np^2$. For the encoder,
+$\tfrac12\sum_{k\ge0}k^2\xi^k<24.1$ at $\xi=1/\sqrt2$ allows $C_0=50$
+in Lemma~\ref{lem:trace-tail}. For $n\ge2^{18}$, $\delta=1/2$ and
+$c_0=1$ give $s=(8b_n)^2>50$ in \eqref{eq:block-size}, and with
+$S(x)\le100n/6$ from \eqref{eq:join} the worst-message error is at most
+$12^2\cdot10^2\cdot2(1+100/6)np^2=508{,}800\,np^2$, and a dense
+counting table at $n=2^{18}$ would have about $9.41\cdot10^{13}$
+entries.
+
+\paragraph{Prefix voting at length 150.}
+We ran 400 trials per rate $p\in\{.002,.005,.01,.02\}$ on quaternary
+words with independent marks and $b=1$: deletion with two or three
+copies, insertion with two, and mixed noise with three or five, each
+mark in the mixed case being a deletion, an insertion of a uniform
+letter or a uniform substitution with equal probability. Inputs were
+uniform words, their first 149 digits followed by zero, and the same
+digits encoded by one-block ranking.
+
+\begin{table*}[!ht]
+\centering\small
+\caption{Checks at length 150 over 20 settings and three input
+constructions. The premise is \eqref{eq:trace-local}. Failures
+count errors under that premise. The last two columns cover
+all inputs and count exact and wrong answers of length 150.
+The remaining outcomes are abstentions or answers of other lengths.}
+\label{tab:trace-test}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & Trials & Premise & Failures & Live exact & Live wrong\\
+\midrule
+D & 9600 & 4313 & 0 & 7386 & 0 \\
+I & 4800 & 2213 & 0 & 3575 & 0 \\
+M & 9600 & 2892 & 0 & 6590 & 9 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:trace-test} covers deletions (D), insertions (I) and
+mixed errors (M). The vote recovered all 9,418 words satisfying the
+premise, which held in only $39.2\%$ of trials; on typical words other
+rules do better, for instance a shortest common supersequence (375 of
+400 at one percent deletions on two traces, against 274 for the vote).
+The guarantee concerns rare inputs: for 149 zeros and one deletion per
+copy in all $150^2$ ordered ways, appending a zero is never recovered,
+while ranking gives $(000001)^{25}$ and is recovered 19,134 times.
+
+\paragraph{Checks of the counting arguments.}
+We tested the reduction on 85,644 small observation tuples, the
+differential code on 1,275,276 placements and the signed counts of
+Appendix~B at length six. For Theorem~\ref{th:balanced}, 3,458,720
+binary histories ($m=2,3,4$) gave 11,630 accepted histories, all
+unambiguous; 1,043,014 bounded-emission histories with a checksum and
+8,664 overlapping completions in Section~\ref{sec:hidden} were checked
+exactly. In exact arithmetic we verified Lemma~\ref{lem:degrade} for
+$(n,m)\in\{(3,2),(4,2),(3,3)\}$ and the run bound of
+Theorem~\ref{th:sharp} for $j\le3$, binary $n\le10$ and ternary
+$n\le7$.

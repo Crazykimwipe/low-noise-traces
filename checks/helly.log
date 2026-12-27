@@ -1,0 +1,18 @@
+{
+  "families": {
+    "search_nodes": 56699,
+    "families": 17928,
+    "found": 4838,
+    "certificates": 13090
+  },
+  "small_traces": {
+    "search_nodes": 103426,
+    "observations": 85644,
+    "ambiguous": 13932,
+    "max_candidates": 7
+  },
+  "scores": {
+    "score_tests": 20568,
+    "strictly_stronger": 188
+  }
+}

@@ -1,0 +1,7 @@
+exhaustive binary 12, ranks 3072 messages 2048
+150 4 2 deletion tiles/block 25 blocks 1 budget 6 allowed fraction 0.30949 trials 300
+150 4 3 deletion tiles/block 15 blocks 1 budget 4 allowed fraction 0.30867 trials 300
+150 4 3 mixed tiles/block 25 blocks 1 budget 6 allowed fraction 0.30949 trials 300
+150 4 5 mixed tiles/block 15 blocks 1 budget 4 allowed fraction 0.30867 trials 300
+240 2 3 mixed tiles/block 10 blocks 4 budget 21 allowed fraction 0.86426 trials 300
+549 4 3 deletion tiles/block 9 blocks 6 budget 10 allowed fraction 0.81533 trials 300
